@@ -1,0 +1,15 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+
+#video-section {
+    height: 75dvh;
+}
+
+#player {
+    border: 2px solid #000;
+    border-radius: 0.5rem;
+}

@@ -36,7 +36,7 @@ const countdown = (callback) => {
     }, 1000)
   }
 
-// CHIUDE TUTTE LE LEZIONI APERTE
+// CHIUDE TUTTE LE SEZIONI APERTE
 const closeAllLessons = () => {
   let checkOpenPillows = Array.from(
     document.getElementsByClassName("border-t hover:bg-platform-hover-light")
@@ -61,8 +61,9 @@ const closeAllLessons = () => {
   })
 }
 
-// ESPLODI E RECUPERA TUTTI GLI ACCORDION DELLE LEZIONI
+// ESPLODI LE SEZIONIE RECUPERA TUTTI GLI ACCORDION DELLE LEZIONI
 const getAllLessons = () => {
+  // console.log("Eccuuu")
   lessons = Array.from(
     document.getElementsByClassName(
       "bg-white text-base border font-sans font-semibold"
@@ -80,7 +81,7 @@ const getAllLessons = () => {
   });
 }
 
-// RECUPERA TUTTE LE LEZIONI DAGLI ACCORDION ESPLOSI, SALVA IN LISTA PILLOWS E STAMPA IL NUMERO DELLE LEZIONI
+// RECUPERA TUTTE LE LEZIONI DAGLI ACCORDION ESPLOSI, SALVA IN LISTA "PILLOWS" E STAMPA IL NUMERO DELLE LEZIONI
 const getAllPillows = () => {
   allPillows = Array.from(
     document.getElementsByClassName("border-t hover:bg-platform-hover-light")
@@ -93,6 +94,28 @@ const getAllPillows = () => {
     return pillow !== null;
   });
   console.log(`Trovate ${pillows.length} pillole.`);
+}
+
+// FUNZIONE PER STAMPARE LA DURATA TOTALE DELLE LEZIONI
+const stampaDurataTotaleDelleLezioni = () => {
+  const totalDuration = pillows.reduce((total, pillow) => {
+    const timeElement = pillow.querySelector(".text-sm.text-platform-gray");
+    if (timeElement) {
+      const timeText = timeElement.innerText;
+      try {
+        const duration = minutiSecondiInMilliSecondi(timeText);
+        return total + duration;
+      } catch (err) {
+        console.warn(`Errore nel parsing del tempo per la pillola: ${pillow.innerText}`, err);
+      }
+    }
+    return total;
+  }, 0);
+
+  const totalMinutes = Math.floor(totalDuration / 60000);
+  const totalSeconds = Math.floor((totalDuration % 60000) / 1000);
+  const totalTime = `${Math.floor(totalMinutes/60)} ore e ${totalMinutes%60} minuti e ${totalSeconds} secondi`;
+  console.log(`Durata totale delle lezioni: ${totalTime}`);
 }
 
 // FUNZIONE PER CALCOLARE IL TIMEOUT PER OGNI LEZIONE
@@ -125,28 +148,6 @@ const minutiSecondiInMilliSecondi = (timeStr) => {
   return (minuti * 60 + secondi) * 900;
 }
 
-// FUNZIONE PER STAMPARE LA DURATA TOTALE DELLE LEZIONI
-const stampaDurataTotaleDelleLezioni = () => {
-  const totalDuration = pillows.reduce((total, pillow) => {
-    const timeElement = pillow.querySelector(".text-sm.text-platform-gray");
-    if (timeElement) {
-      const timeText = timeElement.innerText;
-      try {
-        const duration = minutiSecondiInMilliSecondi(timeText);
-        return total + duration;
-      } catch (err) {
-        console.warn(`Errore nel parsing del tempo per la pillola: ${pillow.innerText}`, err);
-      }
-    }
-    return total;
-  }, 0);
-
-  const totalMinutes = Math.floor(totalDuration / 60000);
-  const totalSeconds = Math.floor((totalDuration % 60000) / 1000);
-  const totalTime = `${totalMinutes/60} ore e ${totalMinutes%60} minuti e ${totalSeconds} secondi`;
-  console.log(`Durata totale delle lezioni: ${totalTime}`);
-}
-
 
 // TENERE PER RIPRODUZIONE AUTOMATICA
 const startGetLessons = () => {
@@ -168,40 +169,67 @@ setTimeout(() => {
 
 
 // DOWNLOADER
-let links = []
+let slidesLinks = []
 // Recupera tutti i link delle slides e li salva in una lista nel localStorage
 // questa funzione può essere eseguita in qualsiasi momento dall'utente
 const getAllSlidesLink = () => {
   let slides = document.getElementsByClassName("flex items-center justify-between pr-3 py-3 text-base border-t font-normal")
   // recupero tutti i link delle slides e li salvo in una lista insieme al titolo della lezione
-  links = [...slides].map(slide => {
+  slidesLinks = [...slides].map(slide => {
     let link = slide.querySelector(".text-sm a")?.href;
     return {
       title: slide.offsetParent.firstChild.innerText.replace(":", " "),
       link: link
     }
   })
-  localStorage.setItem("slidesLinks", JSON.stringify(links));
+  localStorage.setItem("slidesLinks", JSON.stringify(slidesLinks));
   // inviare i link delle slides al server per il download
 }
 
-let videoLinks = []
 // Recupera tutti i link dei video e li salva in una lista nel localStorage
 // il download dei video è condizionato dalla necessaria visualizzazione del video, altrimenti non sarà possibile recuperare il link dal video player
 // Dovrà essere implementato un counter sul "scarica tutti i video" button che verrà implementato
 // Se il parametro è true, allora ogni oggetto della lezione {name, link} verrò salvata nell'array, verrà aggiornato il localstorage e verrà scaricato il video con esecuzione in un server. Se il parametro è false, verrà salvato oggetto nell'array e verrà salvato solo nel localstorage senza scaricare il video. In un secondo momento, l'utente potrà richiedere di scaricare il video (specificare che deve essere eseguito sullo stesso browser). Nel localstorage bisognerà salvare la struttura "video_corso: [{name, link}]". Ogni volta che la funzione viene eseguita, la funzione andrà a recuperare il link contenuto nell'attributo src del tag "source" contenuto a sua volta dal tag "video" con "id=video". Opzionalmente si potrà anche generare un PDF con la lista dei link dei video e delle dispense.
 // INSERIRE ANCHE PULSANTE CHE APPARE ALLA RIPRODUZIONE DI OGNI VIDEO IN CORSO CHE PERMETTA DI SALVARE IL LINK DEL VIDEO CORRENTE NELL'ARRAY E NEL LOCALSTORAGE. OVVIAMENTE VA IMPLEMENTATO UN CONTROLLO CHE VERIFICA SE IL LINK È GIÀ PRESENTE NELL'ARRAY PRIMA DI SALVARLO E IL PULSANTE DEVE ESSERE VISIBILE SOLO QUANDO IL VIDEO È IN RIPRODUZIONE. L'ICONA DEL PULSANTE PUÒ ESSERE UN DISCHETTO O UNA FRECCIA VERSO IL BASSO E DEVE CAMBIARE COLORE SE IL LINK È GIÀ STATO SALVATO (VERDE SE SALVATO NELL'ARRAY, GRIGIO SE NON SALVATO)
-const getAllVideoLink = (saveVideoOnStream) => {
-    let link = document.querySelector("video#video source")?.src;
-    let lesson = {
-      title: video.offsetParent.firstChild.innerText.replace(":", " "),
-      link: link
+// IMPLEMENTARE FUNZIONE PER LA VERIFICA DEI LINK GIA' PRESENTI NELL'ARRAY PRIMA DI SALVARLI E VERIFICA DEL LOCALSTORAGE
+const startCycleVideoDownloader = () => {
+  // SELEZIONE DEL PRIMO VIDEO COSì DA NON PRENDERE ALCUN URL
+  pillows[0].click()
+  for (let i = start; i <= pillows.length; i++) {
+    // NON DOVREBBERO SERVIRE QUESTE 3 RIGHE COMMENTATE
+    // const pillow = pillows[i];
+    // if (!pillow) return;
+    // const text = pillow.innerText.toLowerCase();
+    // se la pillola è obiettivi, allora aggiungi solo mezzo secondo
+    timeToWait += 15000;
+    if (i + 1 <= pillows.length) {
+      setTimeout(() => {
+        // recupera lista dallo storage
+        let videoList = JSON.parse(localStorage.getItem("videoLinks")) || [];
+        // aggiungi il link del video corrente
+        let link = document.querySelector("video#video source")?.src;
+        // recupera il titolo della sezione
+        let sectionTitle = pillows[i].offsetParent.firstChild.innerText.replace(":", " ");
+        // recupera il titolo della lezione
+        // let lessonTitle = pillows[i].innerText.replace(":", " ");
+        let lessonTitle = pillows[i].querySelector(".w-full").querySelector(".mb-2").innerText.replace(":", " - ");
+
+        videoList.push({
+          section: sectionTitle,
+          lesson: lessonTitle,
+          link: link
+        })
+
+        // avvia riproduzione del video
+        pillows[i + 1].click();
+
+        // salva la lista aggiornata nello storage
+        localStorage.setItem("videoLinks", JSON.stringify(videoList));  
+        console.clear();
+        console.log(`Ultimo messo in lista: \nID: ${i} - Titolo: ${text}\ndel Modulo: ${pillows[i].offsetParent.firstChild.innerText}`);
+      }, timeToWait);
     }
-    videoLinks.push(lesson);
-    if (saveVideoOnStream) {
-      // inviare il link del video al server per il download
-    }
-    localStorage.setItem("videoLinks", JSON.stringify(videoLinks));
+  }
 }
 
 
@@ -294,7 +322,8 @@ const checkLastLessonViewed = () => {
   stampaDurataTotaleDelleLezioni();
 }
 
-const startCicle = () => {
+
+const startCycle = () => {
   // ELIMINARE QUESTI EFFETTI E COUNTER DA METTERE A SCHERMO
   divElement.style.opacity = "0";
   divElement.style.transform = "translate(0px, -400px)"

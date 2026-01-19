@@ -91,9 +91,13 @@
         }
       });
 
-      const appScript = this.factory.create('script', {
-        attributes: { src: 'script.js' },
-        properties: { defer: true }
+      // const appScript = this.factory.create('script', {
+      //   attributes: { src: 'script.js' },
+      //   properties: { defer: true }
+      // });
+
+      const manualScript = this.factory.create('script', {
+        attributes: { src: './manual_script.js' }
       });
 
       const stylesheet = this.factory.create('link', {
@@ -110,7 +114,8 @@
         title,
         bootstrapStyles,
         bootstrapBundle,
-        appScript,
+        // appScript,
+        manualScript,
         stylesheet
       );
     }
@@ -263,7 +268,17 @@
       const expandButton = this.factory.create('button', {
         classes: ['btn', 'btn-primary', 'mb-2'],
         attributes: { id: 'expand' },
-        text: 'Espandi lezioni'
+        text: 'Espandi lezioni',
+      });
+      expandButton.addEventListener('click', () => {
+        console.log("Clicked expand lessons");
+        console.log(typeof window.closeAllLessons);
+        if (typeof window.closeAllLessons === 'function') {
+          window.closeAllLessons();
+        }
+        if (typeof window.getAllLessons === 'function') {
+          window.getAllLessons();
+        }
       });
       const autoplayButton = this.factory.create('button', {
         classes: ['btn', 'btn-primary', 'mb-2'],

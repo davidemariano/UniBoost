@@ -5,6 +5,8 @@
 //   iframe.setAttribute("src", "https://lms.mercatorum.multiversity.click/videolezioni/0082306MAT05I/26");
 // });
 
+// TODO: FUNZIONALITA' PREMIUM Inserire un menu a tendina per scegliere la lezione da cui partire (filtrare per sezione e poi per lezione) inoltre visualizzare titolo e percentuale di completamento e inserire un radio button per filtrare ulteriormente le lezioni (visualizza completate / non completate)
+
 
 // definizione delle variabili
 let fastLessons = {
@@ -145,7 +147,7 @@ const minutiSecondiInMilliSecondi = (timeStr) => {
     );
   }
   // Calcoliamo e restituiamo il totale in secondi
-  return (minuti * 60 + secondi) * 900;
+  return (minuti * 60 + secondi) * 990; // di default sarebbe 900, ma per sicurezza lo aumento a 990 per far si che la lezione sia effettivamente terminata
 }
 
 
@@ -316,7 +318,7 @@ const checkLastLessonViewed = () => {
     transition: "all 0.5s ease-in-out",
   });
   startButton.addEventListener("click", () => {
-    countdown(startCicle);
+    countdown(startCycle);
   });
   divElement.appendChild(startButton);
   stampaDurataTotaleDelleLezioni();
@@ -378,7 +380,7 @@ const startStream = () => {
   closeAllLessons()
   startGetLessons();
   startGetPillows();
-  // checkLastLesson();
+  checkLastLesson();
 }
 
 const divElement = document.createElement("div");

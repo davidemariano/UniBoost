@@ -7,6 +7,13 @@
 
 // TODO: FUNZIONALITA' PREMIUM Inserire un menu a tendina per scegliere la lezione da cui partire (filtrare per sezione e poi per lezione) inoltre visualizzare titolo e percentuale di completamento e inserire un radio button per filtrare ulteriormente le lezioni (visualizza completate / non completate)
 
+// TODO: INSERIRE UN MESSAGGIO DI BENVENUTO DOVE RIPORTA IL NUMERO DI LEZIONI ANCORA DA VEDERE
+
+// TODO: AGGIUNGERE CONTROLLO PER VERIFCARE SE è PRESENTE UN DIV CON CLASSE "bg-black/20 w-screen h-screen fixed top-0 z-[9999]". VERIFICARE OGNI 30 SECONDI A PARTIRE DALLA RIPRODUZIONE E, SE PRESENTE, ELIMINARE IL DIV COSì DA NON BLOCCARE LA RIPRODUZIONE AUTOMATICA
+// let warning = document.querySelector(".w-screen.h-screen.fixed.top-0")
+// if (warning) {
+//   warning.remove();
+// }
 
 // definizione delle variabili
 let fastLessons = {

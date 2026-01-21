@@ -471,3 +471,27 @@ checkButton.addEventListener("click", () => {
 
 
 // SCARICARE LA DISPENSA DELLA LEZIONE - da eseguire per ogni lezione // al recupero del "lessons" va eseguito il controllo per recuperare la dispensa (deve essere aperto in un iframe)
+
+
+
+// ESEGUI TEST DI VERIFICA IN AUTOMATICO
+let buttonsEsegui = document.getElementsByClassName("bg-white border-platform-primary text-platform-primary hover:bg-platform-primary-light   duration-500 min-w-[90px] px-4 py-1.5 rounded-md border text-center w-30 text-sm")
+
+let eseguiTest = () => {
+  for (let btn of buttonsEsegui) {
+    if (btn.innerText.toLowerCase().includes("esegui")) {
+      doOneTest(btn);
+    }
+  }
+}
+
+let doOneTest = (button) => {
+  setTimeout(() => {
+    button.click();
+    // recupera gli elementi che compongono domande e risposte
+    // seleziona le risposte a caso
+    // clicca su invia
+
+    console.log("Eseguito test");
+  }, 20000);
+}

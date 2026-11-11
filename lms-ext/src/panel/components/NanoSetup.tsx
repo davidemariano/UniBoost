@@ -7,18 +7,19 @@ import type { ReactNode } from 'react';
 import {
   Cloud,
   Cpu,
-  Crown,
   Download,
   ExternalLink,
   Gauge,
   HardDrive,
+  KeyRound,
   MonitorSmartphone,
   RefreshCw,
   Sparkles,
   TriangleAlert,
   Wifi,
 } from 'lucide-react';
-import { PREMIUM_CHECKOUT_URL } from '../../shared/messages';
+import type { CloudAiConfig } from '../../shared/ai-providers';
+import { AI_PROVIDERS } from '../../shared/ai-providers';
 import { openBrowserPage } from '../bridge';
 import type { Nano } from '../hooks/useNano';
 import { NANO_MIN_CHROME } from '../nano';
@@ -108,13 +109,16 @@ const hardwareHint = (): string | null => {
 
 interface Props {
   nano: Nano;
-  isPremium: boolean;
-  /** Solo Premium: torna a Gemini Cloud. */
+  /** Modello cloud collegato in Opzioni, se c'è. */
+  cloud: CloudAiConfig | null;
+  /** Passa al modello cloud collegato. */
   onUseCloud: () => void;
+  /** Porta a Opzioni → Modello cloud. */
+  onConfigureCloud: () => void;
   notify: Notify;
 }
 
-export const NanoSetup = ({ nano, isPremium, onUseCloud, notify }: Props) => {
+export const NanoSetup = ({ nano, cloud, onUseCloud, onConfigureCloud, notify }: Props) => {
   const { status, progress, error, activate, refresh } = nano;
   const { state, browser } = status;
   const chromeVersion = browser.version ? `Chrome ${browser.version}` : 'Questo Chrome';
@@ -125,24 +129,19 @@ export const NanoSetup = ({ nano, isPremium, onUseCloud, notify }: Props) => {
     </button>
   );
 
-  const alternative = isPremium ? (
+  const alternative = cloud ? (
     <button type="button" className="btn mt-2 w-full" onClick={onUseCloud}>
-      <Cloud size={13} /> Intanto usa Gemini Cloud
+      <Cloud size={13} /> Intanto usa {AI_PROVIDERS[cloud.provider].short}
     </button>
   ) : (
-    <div className="mt-3 rounded-xl bg-gold-soft px-3 py-2.5">
+    <div className="mt-3 rounded-xl bg-surface-soft px-3 py-2.5">
       <p className="text-[11.5px] leading-snug text-ink-soft">
-        <strong className="text-ink">In alternativa</strong>, con Premium Ambra usa Gemini Cloud: funziona su
-        qualsiasi computer e legge trascrizione e dispensa complete.
+        <strong className="text-ink">In alternativa</strong> puoi collegare un modello cloud (Gemini, OpenAI o
+        Claude) con la tua chiave API: funziona su qualsiasi computer e legge trascrizione e dispensa complete.
       </p>
-      <a
-        className="btn btn-primary btn-sm mt-2 no-underline"
-        href={PREMIUM_CHECKOUT_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <Crown size={12} /> Acquista Premium
-      </a>
+      <button type="button" className="btn btn-sm mt-2" onClick={onConfigureCloud}>
+        <KeyRound size={12} /> Collega una chiave API
+      </button>
     </div>
   );
 
@@ -164,7 +163,7 @@ export const NanoSetup = ({ nano, isPremium, onUseCloud, notify }: Props) => {
         <Card>
           <Header
             icon={<Sparkles size={15} />}
-            title={isPremium ? 'Attiva Gemini Nano sul tuo computer' : 'Attiva Ambra gratis, sul tuo computer'}
+            title="Attiva Ambra gratis, sul tuo computer"
           >
             Ambra usa Gemini Nano, l'intelligenza artificiale integrata in Chrome: le risposte vengono elaborate
             dal tuo computer. Basta scaricare il modello, una volta sola.
@@ -178,7 +177,7 @@ export const NanoSetup = ({ nano, isPremium, onUseCloud, notify }: Props) => {
             <Download size={15} /> Attiva Gemini Nano
           </button>
           {error && <ErrorNote>{error}</ErrorNote>}
-          {isPremium && alternative}
+          {cloud && alternative}
         </Card>
       );
 
@@ -208,7 +207,7 @@ export const NanoSetup = ({ nano, isPremium, onUseCloud, notify }: Props) => {
             </>
           )}
           {error && <ErrorNote>{error}</ErrorNote>}
-          {isPremium && alternative}
+          {cloud && alternative}
         </Card>
       );
 

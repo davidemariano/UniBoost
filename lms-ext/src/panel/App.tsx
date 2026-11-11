@@ -11,19 +11,19 @@ import {
   GraduationCap,
   LayoutDashboard,
   ListTree,
-  Lock,
   RefreshCw,
   RotateCcw,
   Settings as SettingsIcon,
   TriangleAlert,
 } from 'lucide-react';
 import type { Settings } from '../shared/types';
+import { resolveTutorEngine } from '../shared/types';
 import { hasExtensionApis, openLmsTab, readStorage, sendToTab, writeStorage } from './bridge';
 import { Badge, Card, EmptyState, Spinner, ToastStack } from './components/ui';
 import { useAgenda } from './hooks/useAgenda';
 import { useBridge } from './hooks/useBridge';
+import { useCloudAi } from './hooks/useCloudAi';
 import { useNano } from './hooks/useNano';
-import { usePremium } from './hooks/usePremium';
 import { useSettings } from './hooks/useSettings';
 import { useToasts } from './hooks/useToasts';
 import { AgendaView } from './views/AgendaView';
@@ -37,14 +37,13 @@ import { TutorView } from './views/TutorView';
 
 type ViewId = 'overview' | 'lessons' | 'agenda' | 'downloads' | 'test' | 'tutor' | 'settings';
 
-/** `premium: true` → la voce resta visibile ma mostra l'invito all'acquisto. */
-const NAV: { id: ViewId; label: string; icon: typeof LayoutDashboard; premium?: boolean }[] = [
+const NAV: { id: ViewId; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Home', icon: LayoutDashboard },
   { id: 'lessons', label: 'Lezioni', icon: ListTree },
   { id: 'agenda', label: 'Agenda', icon: CalendarDays },
   { id: 'downloads', label: 'Download', icon: Download },
-  { id: 'test', label: 'Test', icon: BookOpenCheck, premium: true },
-  // Ambra è gratuita con Gemini Nano; Gemini Cloud si sceglie dentro la scheda.
+  { id: 'test', label: 'Test', icon: BookOpenCheck },
+  // Ambra usa Gemini Nano; il modello cloud si collega in Opzioni con la propria chiave.
   { id: 'tutor', label: 'Ambra', icon: Bot },
   { id: 'settings', label: 'Opzioni', icon: SettingsIcon },
 ];
@@ -61,9 +60,11 @@ const version = (() => {
 
 export const App = () => {
   const [view, setView] = useState<ViewId>('overview');
+  /** Opzioni aperte da «Collega una chiave API»: si va dritti al modello cloud. */
+  const [settingsOnCloud, setSettingsOnCloud] = useState(false);
   const [theme, setTheme] = useState<ThemeChoice>('system');
   const bridge = useBridge();
-  const premium = usePremium();
+  const cloud = useCloudAi();
   const { toasts, toast, dismiss } = useToasts();
   const agenda = useAgenda(bridge, toast);
   // Nella shell, come l'agenda: il download del modello resta seguito anche cambiando scheda.
@@ -78,6 +79,17 @@ export const App = () => {
   }, []);
 
   const { settings, update } = useSettings(pushSettings);
+  const engine = resolveTutorEngine(settings.tutorEngine, cloud.config !== null);
+
+  const go = (next: ViewId) => {
+    setView(next);
+    setSettingsOnCloud(false);
+  };
+  const openCloudSettings = () => {
+    setView('settings');
+    setSettingsOnCloud(true);
+  };
+  const switchToCloud = () => update({ tutorEngine: 'cloud' });
 
   useEffect(() => {
     void (async () => {
@@ -176,7 +188,6 @@ export const App = () => {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <h1 className="text-[14px] leading-none font-extrabold tracking-tight text-ink">UniBoost</h1>
-            {premium.isPremium && <Badge tone="gold">Premium</Badge>}
           </div>
           <p className="mt-1 line-clamp-2 text-[10.5px] leading-snug text-ink-faint" title={state.courseName}>
             {state.courseName || 'Assistente allo studio universitario'}
@@ -204,35 +215,46 @@ export const App = () => {
                 bridge={bridge}
                 settings={settings}
                 onSettings={update}
-                isPremium={premium.isPremium}
-                onOpenLessons={() => setView('lessons')}
-                onOpenSettings={() => setView('settings')}
+                onOpenLessons={() => go('lessons')}
                 notify={toast}
               />
             )}
             {view === 'lessons' && <LessonsView bridge={bridge} notify={toast} />}
             {view === 'agenda' && <AgendaView agenda={agenda} />}
-            {view === 'downloads' && (
-              <DownloadsView bridge={bridge} isPremium={premium.isPremium} notify={toast} />
+            {view === 'downloads' && <DownloadsView bridge={bridge} notify={toast} />}
+            {view === 'test' && (
+              <TestView
+                bridge={bridge}
+                engine={engine}
+                cloud={cloud.config}
+                nano={nano}
+                notify={toast}
+                onOpenTutor={() => go('tutor')}
+                onUseCloud={switchToCloud}
+                onConfigureCloud={openCloudSettings}
+              />
             )}
-            {view === 'test' && <TestView bridge={bridge} isPremium={premium.isPremium} notify={toast} />}
             {view === 'tutor' && (
               <TutorView
                 bridge={bridge}
-                isPremium={premium.isPremium}
+                engine={engine}
+                cloud={cloud.config}
                 settings={settings}
                 onSettings={update}
                 nano={nano}
                 notify={toast}
+                onConfigureCloud={openCloudSettings}
               />
             )}
             {view === 'settings' && (
               <SettingsView
                 settings={settings}
                 onSettings={update}
-                premium={premium}
+                engine={engine}
+                cloud={cloud}
                 nano={nano}
-                onOpenTutor={() => setView('tutor')}
+                scrollToCloud={settingsOnCloud}
+                onOpenTutor={() => go('tutor')}
                 theme={theme}
                 onTheme={changeTheme}
                 notify={toast}
@@ -244,29 +266,19 @@ export const App = () => {
       </main>
 
       <nav className="flex flex-shrink-0 items-stretch gap-1 border-t border-line bg-surface px-1.5 py-1.5">
-        {NAV.map(({ id, label, icon: Icon, premium: needsPremium }) => {
-          const locked = !!needsPremium && !premium.isPremium;
-          return (
-            <button
-              key={id}
-              type="button"
-              className={`nav-item ${view === id ? 'nav-item-active' : ''}`}
-              onClick={() => setView(id)}
-              aria-current={view === id ? 'page' : undefined}
-              title={locked ? `${label} — funzione Premium` : label}
-            >
-              <span className="relative">
-                <Icon size={16} />
-                {locked && (
-                  <span className="absolute -top-1 -right-1.5 rounded-full bg-surface text-gold">
-                    <Lock size={9} />
-                  </span>
-                )}
-              </span>
-              {label}
-            </button>
-          );
-        })}
+        {NAV.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            className={`nav-item ${view === id ? 'nav-item-active' : ''}`}
+            onClick={() => go(id)}
+            aria-current={view === id ? 'page' : undefined}
+            title={label}
+          >
+            <Icon size={16} />
+            {label}
+          </button>
+        ))}
       </nav>
 
       <ToastStack toasts={toasts} onDismiss={dismiss} />

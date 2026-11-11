@@ -1,6 +1,8 @@
 // ─── Ponte tra side panel, content script e background ───────────────────────
 
-import type { BackgroundRequest, CommandResult, PanelCommand } from '../shared/messages';
+import type { AiProviderId } from '../shared/ai-providers';
+import { AI_PROVIDERS } from '../shared/ai-providers';
+import type { BackgroundRequest, CommandResult, ListModelsResult, PanelCommand } from '../shared/messages';
 import { isLmsUrl } from '../shared/messages';
 
 /** In `npm run dev` le API dell'estensione non ci sono: si lavora sui dati finti. */
@@ -62,6 +64,51 @@ export const openBrowserPage = async (url: string): Promise<boolean> => {
   } catch {
     return false;
   }
+};
+
+// ─── Modello cloud ───────────────────────────────────────────────────────────
+
+/**
+ * Chiede a Chrome il permesso di contattare il fornitore (permesso facoltativo
+ * del manifest). Va chiamata direttamente nel gestore del clic, prima di ogni
+ * `await`: Chrome mostra la richiesta solo durante un gesto dell'utente.
+ * Risolve false solo se lo studente nega il permesso.
+ */
+export const requestProviderAccess = (provider: AiProviderId): Promise<boolean> => {
+  if (!hasExtensionApis() || !chrome.permissions?.request) return Promise.resolve(true);
+  try {
+    return chrome.permissions
+      .request({ origins: [AI_PROVIDERS[provider].origin] })
+      .catch((err: unknown) => {
+        // Richiesta impossibile (non negata): si prova comunque, l'errore arriverà dalla rete.
+        console.warn('[UniBoost] permesso fornitore:', err);
+        return true;
+      });
+  } catch (err) {
+    console.warn('[UniBoost] permesso fornitore:', err);
+    return Promise.resolve(true);
+  }
+};
+
+/** Rinuncia al permesso quando la chiave di quel fornitore viene rimossa. */
+export const releaseProviderAccess = async (provider: AiProviderId): Promise<void> => {
+  if (!hasExtensionApis() || !chrome.permissions?.remove) return;
+  try {
+    await chrome.permissions.remove({ origins: [AI_PROVIDERS[provider].origin] });
+  } catch {
+    /* permesso già assente */
+  }
+};
+
+/** Verifica la chiave elencando i modelli del fornitore (dal service worker). */
+export const listCloudModels = async (provider: AiProviderId, apiKey: string): Promise<ListModelsResult> => {
+  if (!hasExtensionApis()) {
+    // Anteprima: nessuna rete, si mostrano i suggerimenti come se la chiave fosse valida.
+    await new Promise((r) => setTimeout(r, 400));
+    return { ok: true, models: AI_PROVIDERS[provider].suggestions.map((id) => ({ id })) };
+  }
+  const res = await sendToBackground<ListModelsResult>({ type: 'AI_LIST_MODELS', provider, apiKey });
+  return res ?? { ok: false, error: 'Impossibile contattare il service worker: riapri il pannello.' };
 };
 
 export const readStorage = <T>(key: string): Promise<T | null> =>

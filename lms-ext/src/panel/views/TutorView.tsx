@@ -1,15 +1,15 @@
 // ─── Tutor Ambra ─────────────────────────────────────────────────────────────
 // Due modelli: Gemini Nano, integrato in Chrome e gratuito, risponde dal
-// dispositivo; Gemini Cloud (Interactions API, nel service worker) è Premium.
-// Il modello segue il piano, salvo diversa scelta di chi ha la licenza.
+// dispositivo; in alternativa il modello cloud che lo studente collega in
+// Opzioni con la propria chiave API (Gemini, OpenAI o Claude).
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, Crown, Send, Sparkles, Trash2, User, X } from 'lucide-react';
-import { PREMIUM_CHECKOUT_URL } from '../../shared/messages';
+import { BookOpen, Send, Sparkles, Trash2, User } from 'lucide-react';
+import type { CloudAiConfig } from '../../shared/ai-providers';
+import { AI_PROVIDERS } from '../../shared/ai-providers';
 import type { Inclusion } from '../../shared/prompts';
 import { buildNanoSystem } from '../../shared/prompts';
 import type { AiContext, ChatMessage, Settings, TutorEngine } from '../../shared/types';
-import { resolveTutorEngine } from '../../shared/types';
 import { readStorage, writeStorage } from '../bridge';
 import type { AmbraResult } from '../ai';
 import {
@@ -36,14 +36,14 @@ const SUGGESTIONS = [
 ];
 
 /** Conversazione salvata. I messaggi restano qui; la memoria del modello dipende
- *  dal motore: Gemini Cloud la tiene sul server (`interactionId`), Gemini Nano
+ *  dal motore: il modello cloud la ritrova da `interactionId`, Gemini Nano
  *  nel browser e, se il pannello si chiude, la ricostruisce dai messaggi
  *  successivi a `since`. */
 interface ChatRecord {
   messages: ChatMessage[];
   interactionId?: string;
   contextKey?: string;
-  /** Modello della conversazione in corso (assente: Gemini Cloud, versioni precedenti). */
+  /** Modello della conversazione in corso (assente: cloud, versioni precedenti). */
   engine?: TutorEngine;
   /** Inizio della conversazione in corso (ms). */
   since?: number;
@@ -63,23 +63,25 @@ const authorOf = (engine: TutorEngine | undefined) => (engine === 'nano' ? 'Ambr
 
 interface Props {
   bridge: Bridge;
-  isPremium: boolean;
+  /** Modello già risolto (Gemini Nano o il modello cloud collegato). */
+  engine: TutorEngine;
+  cloud: CloudAiConfig | null;
   settings: Settings;
   onSettings: (patch: Partial<Settings>) => void;
   nano: Nano;
   notify: (level: 'info' | 'success' | 'warn' | 'error', text: string) => void;
+  /** Porta a Opzioni → Modello cloud. */
+  onConfigureCloud: () => void;
 }
 
-export const TutorView = ({ bridge, isPremium, settings, onSettings, nano, notify }: Props) => {
+export const TutorView = ({ bridge, engine, cloud, settings, onSettings, nano, notify, onConfigureCloud }: Props) => {
   const courseKey = bridge.state.courseName || 'generico';
-  const engine = resolveTutorEngine(settings.tutorEngine, isPremium);
   const ready = engine === 'cloud' || nano.status.state === 'available';
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chain, setChain] = useState<Chain>({});
   const [streaming, setStreaming] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [contextNote, setContextNote] = useState('');
-  const [showUpsell, setShowUpsell] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -165,8 +167,9 @@ export const TutorView = ({ bridge, isPremium, settings, onSettings, nano, notif
           onChunk: setStreaming,
         });
 
-        // La conversazione sul server scade: in quel caso la riapriamo col contesto.
-        if (result.retryWithoutState && continues) {
+        // La conversazione precedente non c'è più (scaduta o con un altro modello): la riapriamo col contesto.
+        const reopened = continues && !!result.retryWithoutState;
+        if (reopened) {
           result = await streamAmbra({
             prompt: buildOpeningMessage(question, context, pdfText),
             systemInstruction: AMBRA_SYSTEM,
@@ -176,7 +179,7 @@ export const TutorView = ({ bridge, isPremium, settings, onSettings, nano, notif
         }
         if (result.interactionId) nextChain = { ...thread, interactionId: result.interactionId };
         sources = [
-          continues ? 'conversazione già sul server' : null,
+          continues && !reopened ? 'conversazione precedente' : null,
           context?.transcript ? 'trascrizione' : null,
           pdfText ? 'dispensa' : null,
         ];
@@ -234,9 +237,9 @@ export const TutorView = ({ bridge, isPremium, settings, onSettings, nano, notif
           {nano.status.italian
             ? '.'
             : ": l'italiano non è ancora tra le sue lingue ufficiali, quindi qualche risposta può essere imprecisa."}{' '}
-          {isPremium
-            ? 'Per risposte più accurate passa a Gemini Cloud qui sopra.'
-            : 'Per risposte più accurate e il contesto completo della lezione c’è Gemini Cloud, incluso in Premium.'}
+          {cloud
+            ? `Per risposte più accurate passa a ${AI_PROVIDERS[cloud.provider].short} qui sopra.`
+            : 'Per risposte più accurate puoi collegare in Opzioni un modello cloud (Gemini, OpenAI o Claude) con la tua chiave API.'}
         </span>
       </>
     ) : (
@@ -251,37 +254,10 @@ export const TutorView = ({ bridge, isPremium, settings, onSettings, nano, notif
       <div className="card flex flex-shrink-0 flex-col gap-1.5 py-2.5">
         <EngineSwitch
           engine={engine}
-          isPremium={isPremium}
+          cloud={cloud}
           onChange={(choice) => onSettings({ tutorEngine: choice })}
-          onLocked={() => setShowUpsell((open) => !open)}
+          onConfigure={onConfigureCloud}
         />
-        {showUpsell && !isPremium && (
-          <div className="fade-in flex items-start gap-2 rounded-xl bg-gold-soft px-2.5 py-2">
-            <Crown size={13} className="mt-0.5 flex-shrink-0 text-gold" />
-            <div className="min-w-0 flex-1">
-              <p className="text-[11px] leading-snug text-ink-soft">
-                Gemini Cloud è incluso in Premium: modello più potente, trascrizione e dispensa complete e
-                preparazione ai test di fine lezione.
-              </p>
-              <a
-                className="btn btn-primary btn-sm mt-1.5 no-underline"
-                href={PREMIUM_CHECKOUT_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Acquista Premium
-              </a>
-            </div>
-            <button
-              type="button"
-              className="cursor-pointer text-ink-faint hover:text-ink"
-              onClick={() => setShowUpsell(false)}
-              aria-label="Chiudi"
-            >
-              <X size={12} />
-            </button>
-          </div>
-        )}
         <Toggle
           checked={settings.useLessonContext}
           onChange={(value) => onSettings({ useLessonContext: value })}
@@ -294,8 +270,9 @@ export const TutorView = ({ bridge, isPremium, settings, onSettings, nano, notif
         <div className="flex-1 overflow-y-auto pr-0.5">
           <NanoSetup
             nano={nano}
-            isPremium={isPremium}
+            cloud={cloud}
             onUseCloud={() => onSettings({ tutorEngine: 'cloud' })}
+            onConfigureCloud={onConfigureCloud}
             notify={notify}
           />
         </div>

@@ -1,8 +1,9 @@
 // ─── Protocollo di messaggi ──────────────────────────────────────────────────
 // panel  → content   : comandi (chrome.tabs.sendMessage)
 // content → panel    : eventi di stato e log (chrome.runtime.sendMessage)
-// panel  → background: licenza, Gemini, download
+// panel  → background: modello cloud, download
 
+import type { AiModelInfo, AiProviderId } from './ai-providers';
 import type {
   AiContext,
   LmsState,
@@ -16,26 +17,14 @@ import type {
 
 export const LMS_HOST = 'lms.mercatorum.multiversity.click';
 export const LMS_URL = `https://${LMS_HOST}/`;
-export const PREMIUM_CHECKOUT_URL =
-  'https://uniboostpremium.lemonsqueezy.com/checkout/buy/158c810f-f81f-4db9-8996-f0ffb1952647';
 
 /** Pagina delle lezioni live: è anche il link inserito in ogni evento del calendario. */
 export const LMS_CLASS_URL = `${LMS_URL}class`;
 /** Elenco delle lezioni programmate, letto quando l'API non risponde. */
 export const SCHEDULE_PAGE_URL = `${LMS_CLASS_URL}?caller=scheduled`;
 
-/** Cartella dei download liberi: le dispense restano nel piano gratuito. */
-export const FREE_DOWNLOAD_PREFIX = 'UniBoost_Dispense/';
-/** Anche i file .ics dell'agenda sono gratuiti. */
+/** Cartella dei file .ics esportati dall'agenda. */
 export const CALENDAR_DOWNLOAD_PREFIX = 'UniBoost_Calendario/';
-
-/** Cosa sblocca la licenza, in un unico posto: UI e documentazione allineate. */
-export const PREMIUM_FEATURES = [
-  'Download dei video delle lezioni',
-  'Download dei sottotitoli in TXT',
-  'Preparazione al test di fine lezione',
-  'Ambra con Gemini Cloud: risposte più accurate e contesto completo',
-] as const;
 
 export type PanelCommand =
   | { type: 'PING' }
@@ -80,9 +69,11 @@ export type ContentEvent =
 
 export type BackgroundRequest =
   | { type: 'DOWNLOAD_FILE'; url: string; filename: string }
-  | { type: 'CHECK_PREMIUM' }
-  | { type: 'VERIFY_PREMIUM_LICENSE'; key: string }
+  /** Verifica una chiave API elencando i modelli del fornitore. */
+  | { type: 'AI_LIST_MODELS'; provider: AiProviderId; apiKey: string }
   | { type: 'OPEN_LMS' };
+
+export type ListModelsResult = { ok: true; models: AiModelInfo[] } | { ok: false; error: string };
 
 // ─── Stream del tutor Ambra (porta long-lived panel ↔ service worker) ────────
 

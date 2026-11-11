@@ -1,12 +1,16 @@
 // ─── Test di fine lezione: ripasso guidato da Ambra ──────────────────────────
 // UniBoost non risponde al posto dello studente: apre il test, ne legge le
 // domande e prepara un ripasso che copre tutti i concetti necessari.
+// Risponde il modello in uso per Ambra: Gemini Nano (su un estratto della
+// trascrizione) oppure il modello cloud collegato in Opzioni.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BookOpenCheck,
-  Crown,
+  Cloud,
+  Cpu,
   Database,
+  KeyRound,
   Lock,
   RefreshCw,
   Send,
@@ -14,12 +18,18 @@ import {
   TriangleAlert,
   User,
 } from 'lucide-react';
-import { PREMIUM_CHECKOUT_URL } from '../../shared/messages';
-import type { ChatMessage, LessonDTO, QuizExtraction } from '../../shared/types';
+import type { CloudAiConfig } from '../../shared/ai-providers';
+import { AI_PROVIDERS } from '../../shared/ai-providers';
+import type { Inclusion } from '../../shared/prompts';
+import { NANO_TEST_REQUEST, buildNanoTestFollowupSystem, buildNanoTestSystem } from '../../shared/prompts';
+import type { ChatMessage, LessonDTO, QuizExtraction, TutorEngine } from '../../shared/types';
 import { formatTime } from '../../shared/format';
 import { readStorage, writeStorage } from '../bridge';
+import type { AmbraResult } from '../ai';
 import { TEST_SYSTEM, buildTestFallback, buildTestOpening, streamAmbra } from '../ai';
+import { askNano, closeNanoChat } from '../nano';
 import type { Bridge } from '../hooks/useBridge';
+import type { Nano } from '../hooks/useNano';
 import { Badge, Card, EmptyState, ProgressBar, Spinner } from '../components/ui';
 
 const PREP_KEY = 'uniboostTestPrep';
@@ -30,9 +40,13 @@ interface TestPrep {
   quiz: QuizExtraction;
   generatedAt: number;
   thread: ChatMessage[];
-  /** Conversazione aperta sul server: le domande successive non rispediscono
+  /** Conversazione del modello cloud: le domande successive non rispediscono
    *  trascrizione e quiz, basta il riferimento all'interazione. */
   interactionId?: string;
+  /** Modello che ha scritto il ripasso (assente: cloud, versioni precedenti). */
+  engine?: TutorEngine;
+  /** Quanto della trascrizione ha letto Gemini Nano. */
+  transcript?: Inclusion;
 }
 
 type PrepDb = Record<string, Record<string, TestPrep>>;
@@ -48,13 +62,25 @@ interface TestSection {
 
 interface Props {
   bridge: Bridge;
-  isPremium: boolean;
+  /** Modello già risolto (Gemini Nano o il modello cloud collegato). */
+  engine: TutorEngine;
+  cloud: CloudAiConfig | null;
+  nano: Nano;
   notify: (level: 'info' | 'success' | 'warn' | 'error', text: string) => void;
+  /** Apre la scheda Ambra, dove si attiva Gemini Nano. */
+  onOpenTutor: () => void;
+  /** Passa al modello cloud già collegato. */
+  onUseCloud: () => void;
+  /** Porta a Opzioni → Modello cloud. */
+  onConfigureCloud: () => void;
 }
 
-export const TestView = ({ bridge, isPremium, notify }: Props) => {
+const authorOf = (engine: TutorEngine | undefined) => (engine === 'nano' ? 'Ambra · Nano' : 'Ambra');
+
+export const TestView = ({ bridge, engine, cloud, nano, notify, onOpenTutor, onUseCloud, onConfigureCloud }: Props) => {
   const { state, send } = bridge;
   const courseKey = state.courseName || 'generico';
+  const aiReady = engine === 'cloud' || nano.status.state === 'available';
 
   const [preps, setPreps] = useState<Record<string, TestPrep>>({});
   const [openModule, setOpenModule] = useState<string | null>(null);
@@ -140,13 +166,32 @@ export const TestView = ({ bridge, isPremium, notify }: Props) => {
         notify('warn', `${transcript.missing.length} pillole senza trascrizione: il ripasso potrebbe essere parziale.`);
       }
 
-      setStep('Ambra sta preparando il ripasso…');
+      const { quiz } = opened;
+      const { text: lessonText, titles } = transcript;
+      setStep(engine === 'nano' ? 'Ambra prepara il ripasso con Gemini Nano…' : 'Ambra sta preparando il ripasso…');
       setStreaming('');
-      const result = await streamAmbra({
-        prompt: buildTestOpening(opened.quiz, transcript.text, transcript.titles),
-        systemInstruction: TEST_SYSTEM,
-        onChunk: setStreaming,
-      });
+      let result: AmbraResult;
+      let inclusion: Inclusion | undefined;
+      if (engine === 'nano') {
+        const answer = await askNano({
+          id: `test|${courseKey}|${section.moduleName}|${Date.now()}`,
+          italian: nano.status.italian,
+          buildSystem: (maxChars) => buildNanoTestSystem(quiz, lessonText, titles, maxChars),
+          history: [],
+          question: NANO_TEST_REQUEST,
+          onChunk: setStreaming,
+        });
+        // Le domande successive ripartono dal ripasso: la sessione con la trascrizione non serve più.
+        closeNanoChat();
+        result = answer;
+        inclusion = answer.system?.transcript;
+      } else {
+        result = await streamAmbra({
+          prompt: buildTestOpening(quiz, lessonText, titles),
+          systemInstruction: TEST_SYSTEM,
+          onChunk: setStreaming,
+        });
+      }
       if (!result.text) {
         setError(result.error ?? 'Ambra non ha risposto. Riprova fra poco.');
         return;
@@ -155,10 +200,12 @@ export const TestView = ({ bridge, isPremium, notify }: Props) => {
       const prep: TestPrep = {
         moduleName: section.moduleName,
         summary: result.text,
-        quiz: opened.quiz,
+        quiz,
         generatedAt: Date.now(),
         thread: [],
-        interactionId: result.interactionId,
+        interactionId: engine === 'cloud' ? result.interactionId : undefined,
+        engine,
+        transcript: inclusion,
       };
       const next = { ...preps, [section.moduleName]: prep };
       setPreps(next);
@@ -174,62 +221,65 @@ export const TestView = ({ bridge, isPremium, notify }: Props) => {
   const ask = async (section: TestSection) => {
     const prep = preps[section.moduleName];
     const text = question.trim();
-    if (!prep || !text || streaming !== null) return;
+    if (!prep || !text || streaming !== null || !aiReady) return;
 
     setQuestion('');
     setStreaming('');
     const withUser: ChatMessage[] = [...prep.thread, { role: 'user', text, at: Date.now() }];
     setPreps((prev) => ({ ...prev, [section.moduleName]: { ...prep, thread: withUser } }));
 
-    let result = await streamAmbra({
-      prompt: prep.interactionId ? text : buildTestFallback(text, prep.quiz, prep.summary),
-      systemInstruction: TEST_SYSTEM,
-      previousInteractionId: prep.interactionId ?? null,
-      onChunk: setStreaming,
-    });
-
-    // Se la conversazione sul server è scaduta ripartiamo dal ripasso salvato.
-    if (result.retryWithoutState && prep.interactionId) {
-      result = await streamAmbra({
-        prompt: buildTestFallback(text, prep.quiz, prep.summary),
-        systemInstruction: TEST_SYSTEM,
+    let result: AmbraResult;
+    if (engine === 'nano') {
+      result = await askNano({
+        id: `test-followup|${courseKey}|${section.moduleName}|${prep.generatedAt}`,
+        italian: nano.status.italian,
+        buildSystem: (maxChars) => buildNanoTestFollowupSystem(prep.quiz, prep.summary, maxChars),
+        history: prep.thread,
+        question: text,
         onChunk: setStreaming,
       });
+    } else {
+      // Ripasso scritto da Gemini Nano: il modello cloud riparte dal ripasso salvato.
+      const continues = prep.engine !== 'nano' && !!prep.interactionId;
+      result = await streamAmbra({
+        prompt: continues ? text : buildTestFallback(text, prep.quiz, prep.summary),
+        systemInstruction: TEST_SYSTEM,
+        previousInteractionId: continues ? prep.interactionId : null,
+        onChunk: setStreaming,
+      });
+
+      // Conversazione scaduta o aperta con un altro modello: si riparte dal ripasso salvato.
+      if (result.retryWithoutState && continues) {
+        result = await streamAmbra({
+          prompt: buildTestFallback(text, prep.quiz, prep.summary),
+          systemInstruction: TEST_SYSTEM,
+          onChunk: setStreaming,
+        });
+      }
     }
 
     const thread: ChatMessage[] = [
       ...withUser,
-      { role: 'assistant', text: result.text || `Errore: ${result.error ?? 'sconosciuto'}`, at: Date.now() },
+      {
+        role: 'assistant',
+        text: result.text || `Errore: ${result.error ?? 'sconosciuto'}`,
+        at: Date.now(),
+        engine,
+        failed: !result.text,
+      },
     ];
     const next = {
       ...preps,
       [section.moduleName]: {
         ...prep,
         thread,
-        interactionId: result.interactionId ?? prep.interactionId,
+        interactionId: engine === 'cloud' ? (result.interactionId ?? prep.interactionId) : prep.interactionId,
       },
     };
     setPreps(next);
     setStreaming(null);
     void persist(next);
   };
-
-  if (!isPremium) {
-    return (
-      <Card className="border-tutor/40 bg-tutor-soft">
-        <EmptyState
-          icon={<BookOpenCheck size={18} />}
-          title="Preparazione al test: funzione Premium"
-          description="Ambra legge le domande del test e la trascrizione della lezione, poi prepara un ripasso che copre tutti i concetti necessari — senza mai svelare le risposte."
-          action={
-            <a className="btn btn-primary no-underline" href={PREMIUM_CHECKOUT_URL} target="_blank" rel="noopener noreferrer">
-              <Crown size={14} /> Acquista Premium
-            </a>
-          }
-        />
-      </Card>
-    );
-  }
 
   if (state.lessons.length === 0) {
     return (
@@ -340,6 +390,53 @@ export const TestView = ({ bridge, isPremium, notify }: Props) => {
         </div>
       </Card>
 
+      {!aiReady && (
+        <Card className="border-warn/40 bg-warn-soft">
+          <div className="flex items-start gap-2.5">
+            <Cpu size={16} className="mt-0.5 flex-shrink-0 text-warn" />
+            <div className="min-w-0">
+              <h3 className="text-[12.5px] font-bold text-ink">Ambra non è ancora pronta</h3>
+              <p className="mt-0.5 text-[11.5px] leading-snug text-ink-soft">
+                {nano.status.state === 'checking'
+                  ? 'Verifico Gemini Nano su questo Chrome…'
+                  : nano.status.state === 'downloading'
+                    ? 'Gemini Nano si sta scaricando: appena è pronto puoi preparare i test.'
+                    : 'Il ripasso lo scrive Gemini Nano, che su questo computer non è ancora attivo, oppure un modello cloud collegato con la tua chiave API.'}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {nano.status.state !== 'checking' && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      // Il download parte qui, nel clic; l'avanzamento si segue nella scheda Ambra.
+                      if (nano.status.state === 'downloadable') nano.activate();
+                      onOpenTutor();
+                    }}
+                  >
+                    <Cpu size={12} />
+                    {nano.status.state === 'downloadable'
+                      ? 'Attiva Gemini Nano'
+                      : nano.status.state === 'downloading'
+                        ? 'Vedi il download'
+                        : 'Guida a Gemini Nano'}
+                  </button>
+                )}
+                {cloud ? (
+                  <button type="button" className="btn btn-sm" onClick={onUseCloud}>
+                    <Cloud size={12} /> Usa {AI_PROVIDERS[cloud.provider].short}
+                  </button>
+                ) : (
+                  <button type="button" className="btn btn-sm" onClick={onConfigureCloud}>
+                    <KeyRound size={12} /> Collega una chiave API
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </Card>
+      )}
+
       {sections.length === 0 && (
         <Card>
           <EmptyState
@@ -378,7 +475,7 @@ export const TestView = ({ bridge, isPremium, notify }: Props) => {
               <button
                 type="button"
                 className={`btn flex-1 ${prep ? '' : 'btn-primary'}`}
-                disabled={!!busyModule || !!state.task}
+                disabled={!!busyModule || !!state.task || !aiReady}
                 onClick={() => void prepare(section)}
               >
                 {isBusy ? <Spinner /> : <RefreshCw size={13} />}
@@ -421,6 +518,12 @@ export const TestView = ({ bridge, isPremium, notify }: Props) => {
                 <div className="max-h-80 overflow-y-auto rounded-xl bg-surface-soft p-2.5 text-[12px] leading-relaxed whitespace-pre-wrap text-ink">
                   {isBusy && streaming !== null ? streaming : prep.summary}
                 </div>
+                {prep.transcript === 'partial' && (
+                  <p className="text-[10.5px] leading-snug text-ink-faint">
+                    Scritto da Gemini Nano sulle parti della trascrizione più legate alle domande: per un ripasso
+                    sull'intera lezione rigeneralo con un modello cloud.
+                  </p>
+                )}
 
                 {prep.thread.length > 0 && (
                   <ul className="flex flex-col gap-2">
@@ -442,7 +545,7 @@ export const TestView = ({ bridge, isPremium, notify }: Props) => {
                             }`}
                           >
                             {message.role === 'user' ? <User size={9} /> : <Sparkles size={9} />}
-                            {message.role === 'user' ? 'Tu' : 'Ambra'}
+                            {message.role === 'user' ? 'Tu' : authorOf(message.engine)}
                           </span>
                           {message.text}
                         </div>
@@ -455,7 +558,7 @@ export const TestView = ({ bridge, isPremium, notify }: Props) => {
                   <div className="flex">
                     <div className="max-w-[88%] rounded-2xl rounded-bl-sm border border-line bg-surface px-3 py-2 text-[12px] leading-relaxed whitespace-pre-wrap text-ink">
                       <span className="mb-1 flex items-center gap-1 text-[9.5px] font-bold tracking-[0.08em] text-tutor uppercase">
-                        <Sparkles size={9} /> Ambra
+                        <Sparkles size={9} /> {authorOf(engine)}
                       </span>
                       {streaming || '…'}
                     </div>
@@ -479,7 +582,7 @@ export const TestView = ({ bridge, isPremium, notify }: Props) => {
                   <button
                     type="button"
                     className="btn btn-primary"
-                    disabled={!question.trim() || streaming !== null}
+                    disabled={!question.trim() || streaming !== null || !aiReady}
                     onClick={() => void ask(section)}
                     aria-label="Invia"
                   >

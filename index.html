@@ -1,14 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>UniReader</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-LN+7fdVzj6u52u30Kp6M/trliBMCMKTyK833zpbD+pXdCLuTusPj697FH4R/5mcr" crossorigin="anonymous">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js" integrity="sha384-ndDqU0Gzau9qJ1lfW4pNLlhNTkCfHzAVBReH9diLvGRem5+R9g2FzA8ZGN954O5Q" crossorigin="anonymous"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-LN+7fdVzj6u52u30Kp6M/trliBMCMKTyK833zpbD+pXdCLuTusPj697FH4R/5mcr" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-ndDqU0Gzau9qJ1lfW4pNLlhNTkCfHzAVBReH9diLvGRem5+R9g2FzA8ZGN954O5Q"
+        crossorigin="anonymous"></script>
     <script defer src="script.js"></script>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
     <header class="bg-dark container-fluid">
         <div class="row">
@@ -16,20 +21,23 @@
                 <div class="container-fluid">
                     <a class="navbar-brand">UniReader</a>
                     <form class="d-flex" role="search">
-                        <input class="form-control me-2" type="search" placeholder="Cerca lezione" aria-label="Search"/>
+                        <input class="form-control me-2" type="search" placeholder="Cerca lezione"
+                            aria-label="Search" />
                         <button class="btn btn-outline-success" type="submit">Cerca</button>
                     </form>
                 </div>
             </nav>
         </div>
     </header>
+
     <body>
         <section>
             <div class="container mt-4">
                 <div class="row">
                     <div class="col-12">
                         <h1>UniReader</h1>
-                        <p class="lead">Questa pagina dimostra la riproduzione automatica di un video in un iframe e l'espansione di un accordion.</p>
+                        <p class="lead">Questa pagina dimostra la riproduzione automatica di un video in un iframe e
+                            l'espansione di un accordion.</p>
                     </div>
                 </div>
             </div>
@@ -44,13 +52,14 @@
                     </div>
                     <div class="col-12 col-md-2">
                         <div class="row w-100 h-100 flex-column justify-content-center align-items-center">
-                            <button class="btn btn-info mb-2" id="link">Accedi alla dashboard</button>
                             <button class="btn btn-success mb-2" id="start">Avvia procedura automatica</button>
                             <hr>
                             <button class="btn btn-primary mb-2" id="expand">Espandi lezioni</button>
                             <!-- <button class="btn btn-primary mb-2" id="read_lessons">Espandi accordion</button> -->
-                            <button class="btn btn-primary mb-2" id="start_lessons">Avvia riproduzione automatica</button>
-                            <button class="btn btn-secondary mb-2" id="save_session">Memorizza l'ultima sessione</button>
+                            <button class="btn btn-primary mb-2" id="start_lessons">Avvia riproduzione
+                                automatica</button>
+                            <button class="btn btn-secondary mb-2" id="save_session">Memorizza l'ultima
+                                sessione</button>
                             <hr>
                             <button class="btn btn-dark mb-2" id="save_videos">Salva video</button>
                             <button class="btn btn-dark mb-2" id="save_docs">Salva slides</button>
@@ -61,4 +70,5 @@
         </section>
     </body>
 </body>
+
 </html>

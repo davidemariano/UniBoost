@@ -1,0 +1,194 @@
+# UniBoost — estensione Chrome
+
+Assistente allo studio per l'LMS di Universitas Mercatorum. Dalla versione 2.0
+l'interfaccia vive **nel pannello laterale di Chrome** (`chrome.sidePanel`):
+niente più overlay iniettato nella pagina dell'ateneo.
+
+## Come funziona
+
+```
+┌──────────────────┐   comandi (tabs.sendMessage)   ┌───────────────────┐
+│  side panel      │ ─────────────────────────────► │  content script   │
+│  (React + TW)    │ ◄───────────────────────────── │  (solo DOM LMS)   │
+└────────┬─────────┘   stato + log (runtime msg)    └───────────────────┘
+         │ licenza, Gemini, download
+         ▼
+┌──────────────────┐
+│ service worker   │
+└──────────────────┘
+```
+
+- **`src/panel/`** — la "home base": navigazione a schede (Home, Lezioni,
+  Agenda, Download, Test, Ambra, Opzioni), tema chiaro/scuro, notifiche non invasive.
+  Nessun `alert()`: gli avvisi passano da toast e dal registro attività.
+- **`src/content/`** — nessuna UI: apre le sezioni, legge le pillole, riproduce
+  la coda, legge le domande del test e raccoglie i link media. Pubblica lo stato
+  al panel.
+- **`src/background.ts`** — apre il panel al clic sull'icona, gestisce download,
+  licenza Lemon Squeezy e chiamate a Gemini (la chiave resta nel worker).
+- **`src/shared/`** — tipi e protocollo dei messaggi condivisi.
+
+## Gratuito e Premium
+
+UniBoost è freemium. Il piano gratuito comprende Home, Lezioni, Agenda e il
+download delle dispense; la licenza Lemon Squeezy sblocca il resto.
+
+| Funzione | Gratuito | Premium |
+|---|:--:|:--:|
+| Scansione, statistiche, riproduzione automatica | ✅ | ✅ |
+| Elenco lezioni con titoli completi | ✅ | ✅ |
+| Agenda delle lezioni live ed esportazione in .ics | ✅ | ✅ |
+| Download delle dispense (PDF) | ✅ | ✅ |
+| Download dei video | — | ✅ |
+| Download dei sottotitoli (TXT) | — | ✅ |
+| Scheda Test (ripasso guidato) | — | ✅ |
+| Tutor Ambra | — | ✅ |
+
+Le voci a pagamento restano visibili nel menu con un lucchetto e mostrano cosa
+sbloccano: la chiave si incolla in *Opzioni → Licenza* e viene validata da
+`api.lemonsqueezy.com/v1/licenses/validate`.
+
+Il controllo non è solo grafico: il service worker verifica la licenza prima di
+ogni chiamata al modello e prima dei download che non finiscono in
+`UniBoost_Dispense/` (`FREE_DOWNLOAD_PREFIX`), così le funzioni a pagamento non
+partono nemmeno se qualcuno aggira l'interfaccia. Anche `UniBoost_Calendario/`
+(`CALENDAR_DOWNLOAD_PREFIX`) è libera, ma solo per i `data:text/calendar`
+generati dal panel: non diventa una scorciatoia per scaricare i video.
+
+## Agenda della didattica sincrona
+
+La scheda **Agenda** raccoglie le lezioni live programmate di tutti i corsi e le
+esporta in un file `.ics` per Google Calendar, Calendario di Apple o Outlook.
+Niente parte da solo: si filtra per corso (anche più di uno) e per periodo, si
+selezionano le lezioni una a una oppure in blocco («Tutte», «Solo nuove») e il
+file si scarica solo con il pulsante.
+
+1. **API, dalla pagina stessa.** `src/content/agenda.ts` chiama
+   `lms-api.prod.mercatorum.multiversity.click/student/class/sessions?status=scheduled`
+   con `offset` a passi di 10, finché una pagina non torna incompleta, vuota o
+   ripetuta (tetto: 60 pagine). La richiesta parte dal content script, quindi con
+   l'origine dell'LMS: lo stesso CORS della SPA, nessun nuovo permesso nel manifest.
+2. **Token.** L'API vuole l'`Authorization: Bearer …` della SPA.
+   `src/content/auth.ts` cerca i JWT ancora validi in localStorage, sessionStorage,
+   cookie e, solo se serve, IndexedDB, senza dipendere dal nome della chiave; prova
+   i candidati in ordine e tiene il primo che l'API accetta. Il token non viene
+   salvato né registrato.
+3. **Formato.** La risposta non è documentata: `mapApiSessions`
+   (`src/shared/agenda.ts`) cerca i campi per nome tra le varianti più comuni
+   (`start_date`, `starts_at`, `date` + `start_time`, `class.course.name`…). Le
+   date senza fuso valgono come ora di Roma. A ogni scaricamento la console stampa
+   la struttura delle sessioni (solo i nomi dei campi, mai i valori): se
+   l'ateneo cambia formato basta aggiornare gli elenchi di chiavi.
+4. **Ripiego.** Se l'API non risponde, la vista lo dice e propone «Riprova» oppure
+   «Leggi dalla pagina»: la scheda va su `/class?caller=scheduled`, l'elenco viene
+   fatto scorrere finché per due giri non arrivano righe nuove, e ogni riga si
+   interpreta dai testi (giorno, mese, anno, «Inizio», «Fine», corso, titolo),
+   agganciandosi alle etichette e non alle classi Tailwind. La lettura ricarica la
+   scheda: la scansione delle pillole del corso va ripetuta.
+5. **File .ics** (`src/shared/ics.ts`, RFC 5545): CRLF, righe ripiegate a 75 byte
+   senza spezzare i caratteri multibyte, orari in UTC. Titolo «Corso – Lezione»,
+   link `lms.mercatorum.multiversity.click/class` in luogo, URL e descrizione,
+   promemoria 1 giorno e 1 ora prima (modificabili). Google Calendar di norma
+   ignora i promemoria dei file importati: la vista lo ricorda dopo il download.
+6. **Già esportate.** `uniboostAgendaExports` ricorda UID e orari di ogni lezione
+   esportata. L'UID resta lo stesso anche se la lezione arriva da un'altra fonte
+   (API o pagina), e `SEQUENCE` cresce quando cambiano orario o titolo; la vista
+   segnala «esportata» e «orario cambiato», e «Solo nuove» seleziona le lezioni da
+   esportare.
+
+Il pulsante con il calendario su ogni riga apre l'evento già compilato su Google
+Calendar (`calendar/render?action=TEMPLATE`), senza file né accesso all'account.
+
+## Tutor Ambra
+
+Le risposte arrivano **in streaming** dalla Interactions API
+(`POST v1beta/interactions` con `stream: true`, modello `gemini-2.5-flash`): il
+service worker legge gli eventi SSE e li inoltra al panel su una porta
+long-lived, così il testo compare mentre viene generato.
+
+La conversazione **resta sul server**: ogni risposta porta un `id` che il turno
+successivo passa come `previous_interaction_id`, quindi a ogni domanda inviamo
+solo la domanda, non tutta la chat né la trascrizione. Nella scheda Ambra la
+catena riparte da zero solo quando cambia la pillola aperta; nella scheda Test
+l'apertura porta trascrizione e quiz, le domande successive no. Se l'interazione
+scade sul server (un giorno sul piano gratuito) il panel riapre da solo la
+conversazione con il contesto.
+
+Lo stile è imposto da `system_instruction` (`src/panel/ai.ts`): niente
+convenevoli in apertura, niente markdown, elenchi con "•". `toPlainText`
+(`src/shared/plain-text.ts`) ripulisce comunque il markdown residuo e l'eventuale
+frase di cortesia, mentre `createSseParser` (`src/shared/sse.ts`) ricostruisce il
+testo anche quando gli eventi arrivano spezzati a metà.
+
+## Test di fine lezione
+
+UniBoost **non risponde al posto dello studente**: l'esecuzione automatica del
+quiz è stata rimossa (il player salta le pillole di tipo test).
+
+La scheda **Test** fa un'altra cosa: Ambra apre il test, ne legge le domande e
+prepara un ripasso della lezione che copre ogni concetto necessario, senza mai
+indicare l'opzione corretta né citare le lettere A/B/C/D.
+
+1. `src/content/transcripts.ts` memorizza in locale il testo dei sottotitoli di
+   tutte le pillole video della materia (`uniboostTranscripts`). La scheda resta
+   bloccata finché la memorizzazione non è completa.
+2. L'unità è **la lezione**, non la pillola: il "Test di fine lezione" non compare nell'elenco
+   delle pillole, è il pulsante *Esegui* dentro la pagina della lezione (subito prima del download
+   delle dispense). La scheda elenca quindi le lezioni del corso; il ripasso si basa sulle
+   trascrizioni di tutte le pillole di quella lezione ed è intestato al suo titolo — lo stesso con
+   cui vengono nominate le dispense.
+3. `src/content/quiz.ts` apre la lezione da una sua pillola (la pillola del test se esiste,
+   altrimenti un video), mette in pausa il video, attende il pulsante *Esegui* fino a 12 secondi e
+   legge domande e opzioni dal DOM con `MutationObserver`, perché il test arriva in modo asincrono.
+   Le classi Vue `data-v-*` non sono usate come selettori e la risposta selezionata **non viene mai
+   estratta**, così il modello non può scambiarla per la soluzione. Se il pulsante non c'è, quella
+   lezione non prevede il test e la scheda lo dice.
+4. `src/shared/prompts.ts` compone il prompt (lezione, elenco delle pillole, trascrizione,
+   domande); il ripasso e le domande di approfondimento restano in `uniboostTestPrep`.
+
+Non tutte le lezioni hanno un test: se il pulsante *Esegui* manca, la scheda lo
+segnala e passa oltre.
+
+## Titoli completi
+
+`src/content/dom.ts` è l'unico punto che legge il markup dell'ateneo.
+`readFullTitle()` prende la prima riga utile della pillola (scartando durata e
+percentuale) e, se il markup la mostra accorciata con i puntini di sospensione,
+recupera la versione integrale dagli attributi `title` / `aria-label` /
+`data-*`, tenendo il candidato più lungo coerente con il testo visibile.
+Il panel manda i titoli a capo invece di troncarli, e i nomi dei file vengono
+accorciati (a 120 caratteri) solo dove il filesystem lo impone.
+
+## Colori
+
+Palette unica per tutta l'interfaccia (`src/panel/styles.css`):
+
+| | | |
+|---|---|---|
+| `#ccd5ae` tea green | `#e9edc9` beige | `#fefae0` cornsilk |
+| `#faedcd` papaya whip | `#d4a373` light bronze | |
+
+Ogni accent è uno di questi colori a intensità diversa: la tinta resta la stessa,
+cambiano luminosità e saturazione (bronzo per le azioni primarie, verde per la
+riproduzione, beige per il tutor, ambra per avvisi ed errori). Il tema scuro usa
+il bronzo scurito come base. Il testo sui fondi pieni passa dai token
+`--color-on-brand`, `--color-on-play` e `--color-on-danger` (bianco nel tema
+chiaro, bruno quasi nero in quello scuro): ogni coppia testo/fondo resta sopra
+4.5:1 in entrambi i temi.
+
+## Sviluppo
+
+```bash
+npm install
+npm run dev     # anteprima della UI a 400px, con dati finti (nessuna API Chrome)
+npm run build   # genera dist/ con manifest, panel, content script e worker
+npm run lint
+```
+
+Per provarla in Chrome: `chrome://extensions` → *Modalità sviluppatore* →
+*Carica estensione non pacchettizzata* → cartella `dist/`. Il clic sull'icona
+apre il pannello laterale; se la pagina dell'LMS era già aperta prima
+dell'installazione, il panel chiede di ricaricarla.
+
+La chiave Gemini va in `.env` come `VITE_GEMINI_API_KEY` (viene compilata nel
+service worker).

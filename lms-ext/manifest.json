@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "UniBoost – Assistente allo studio universitario",
+  "version": "2.0.0",
+  "description": "Un supporto per lo studio che integra strumenti già disponibili per gli studenti ma in modo più ottimizzato.",
+  "permissions": [
+    "activeTab",
+    "tabs",
+    "storage",
+    "downloads",
+    "sidePanel"
+  ],
+  "host_permissions": [
+    "https://lms.mercatorum.multiversity.click/*",
+    "https://video-mercatorum.multiversity.click/*",
+    "https://d9t931z8aeptt.cloudfront.net/*",
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://lms.mercatorum.multiversity.click/*"
+      ],
+      "js": [
+        "src/content/index.ts"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "src/background.ts",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "UniBoost – apri il pannello di studio",
+    "default_icon": {
+      "16": "public/icons/icon16_gray.png",
+      "48": "public/icons/icon48_gray.png",
+      "128": "public/icons/icon128_gray.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "icons": {
+    "16": "public/icons/icon16.png",
+    "48": "public/icons/icon48.png",
+    "128": "public/icons/icon128.png"
+  }
+}

@@ -12,11 +12,11 @@
 let fastLessons = {
   obiettivi: "obiettivi",
   fine_lezione: "test di fine lezione",
-  dispensa: "dispensa"  
+  dispensa: "dispensa"
 }
 let lessons = [];
 let lessonsCliccable = [];
-let allPillows= []
+let allPillows = []
 let pillows = [];
 let timeToWait = 5000;
 let start = 0;
@@ -25,18 +25,18 @@ let elencoLezioni = document.querySelector(".w-full.text-lg.mb-4.overflow-auto")
 
 // FUNZIONE DI COUNTDOWN PRIMA DELL'AVVIO DELLA RIPRODUZIONE
 const countdown = (callback) => {
-    callback();
-    let countdown = 10;
-    const countdownInterval = setInterval(() => {
+  callback();
+  let countdown = 10;
+  const countdownInterval = setInterval(() => {
+    console.clear();
+    console.log(`Inizio riproduzione tra ${countdown} ${countdown == 1 ? "secondo" : "secondi"}`);
+    countdown--;
+    if (countdown < 0) {
+      clearInterval(countdownInterval);
       console.clear();
-      console.log(`Inizio riproduzione tra ${countdown} ${countdown == 1 ? "secondo" : "secondi"}`);
-      countdown--;
-      if (countdown < 0) {
-        clearInterval(countdownInterval);
-        console.clear();
-      }
-    }, 1000)
-  }
+    }
+  }, 1000)
+}
 
 // CHIUDE TUTTE LE SEZIONI APERTE
 const closeAllLessons = () => {
@@ -53,7 +53,7 @@ const closeAllLessons = () => {
   // console.log(`Trovate ${openedPillows.length} pillole aperte`);
   let previousOpenedLessonsTitle = "";
   openedPillows.forEach(pillow => {
-    if( pillow.offsetParent.firstChild.innerText != previousOpenedLessonsTitle) {
+    if (pillow.offsetParent.firstChild.innerText != previousOpenedLessonsTitle) {
       previousOpenedLessonsTitle = pillow.offsetParent.firstChild.innerText;
       console.log(`Chiudo la lezione: ${pillow.offsetParent.firstChild.innerText}`);
       pillow.offsetParent.querySelector(".block.w-11\\/12").click();
@@ -116,7 +116,7 @@ const stampaDurataTotaleDelleLezioni = () => {
 
   const totalMinutes = Math.floor(totalDuration / 60000);
   const totalSeconds = Math.floor((totalDuration % 60000) / 1000);
-  const totalTime = `${Math.floor(totalMinutes/60)} ore e ${totalMinutes%60} minuti e ${totalSeconds} secondi`;
+  const totalTime = `${Math.floor(totalMinutes / 60)} ore e ${totalMinutes % 60} minuti e ${totalSeconds} secondi`;
   console.log(`Durata totale delle lezioni: ${totalTime}`);
 }
 
@@ -147,7 +147,7 @@ const minutiSecondiInMilliSecondi = (timeStr) => {
     );
   }
   // Calcoliamo e restituiamo il totale in secondi
-  return (minuti * 60 + secondi) * 990; // di default sarebbe 900, ma per sicurezza lo aumento a 990 per far si che la lezione sia effettivamente terminata
+  return (minuti * 60 + secondi) * 990; // di default sarebbe 990, ma per sicurezza lo aumento a 990 per far si che la lezione sia effettivamente terminata
 }
 
 
@@ -158,14 +158,15 @@ const startGetLessons = () => {
   }, 1000)
 }
 const startGetPillows = () => {
-setTimeout(() => {
-  getAllPillows();
-}, 9000)}
+  setTimeout(() => {
+    getAllPillows();
+  }, 9000)
+}
 
 const checkLastLesson = () => {
-setTimeout(() => {
-  checkLastLessonViewed();
-}, 14000)
+  setTimeout(() => {
+    checkLastLessonViewed();
+  }, 14000)
 }
 //  -------------------------------
 
@@ -226,7 +227,7 @@ const startCycleVideoDownloader = () => {
         pillows[i + 1].click();
 
         // salva la lista aggiornata nello storage
-        localStorage.setItem("videoLinks", JSON.stringify(videoList));  
+        localStorage.setItem("videoLinks", JSON.stringify(videoList));
         console.clear();
         console.log(`Ultimo messo in lista: \nID: ${i} - Titolo: ${text}\ndel Modulo: ${pillows[i].offsetParent.firstChild.innerText}`);
       }, timeToWait);
@@ -245,49 +246,50 @@ const checkLastLessonViewed = () => {
   const lastViewed = +localStorage.getItem("lastViewed");
   if (lastViewed) {
     elencoLezioni.scrollTo({
-      top: pillows[lastViewed].offsetParent.offsetTop - 100, behavior: "smooth"})
-    if(confirm(`Ultima lezione visualizzata: ${pillows[lastViewed].innerText}\nMODULO: ${pillows[lastViewed].offsetParent.firstChild.innerText}`)) {
+      top: pillows[lastViewed].offsetParent.offsetTop - 100, behavior: "smooth"
+    })
+    if (confirm(`Ultima lezione visualizzata: ${pillows[lastViewed].innerText}\nMODULO: ${pillows[lastViewed].offsetParent.firstChild.innerText}`)) {
       start = lastViewed + 1
       alert(`La riproduzione partirà dalla lezione ${pillows[start].innerText}\nMODULO: ${pillows[start].offsetParent.firstChild.innerText}`);
     } else {
       let lessonToStart = prompt("Digita il titolo della lezione")
       if (!lessonToStart) {
-        elencoLezioni.scrollTo({top: 0})
+        elencoLezioni.scrollTo({ top: 0 })
         start = lastViewed;
         alert("Nessuna lezione specificata. La riproduzione partirà dall'ultima lezione visualizzata.");
       } else {
         const lessonIndex = pillows.findIndex(p => p.innerText.toLowerCase().includes(lessonToStart.toLowerCase()));
         if (lessonIndex !== -1) {
           start = +lessonIndex + 1;
-          elencoLezioni.scrollTo({top: pillows[start].offsetParent.offsetTop - 100, behavior: "smooth"})
+          elencoLezioni.scrollTo({ top: pillows[start].offsetParent.offsetTop - 100, behavior: "smooth" })
           alert(`La riproduzione partirà dalla lezione ${pillows[start].innerText}\nMODULO: ${pillows[start].offsetParent.firstChild.innerText}`);
         } else {
           start = lastViewed;
-          elencoLezioni.scrollTo({top: 0})
+          elencoLezioni.scrollTo({ top: 0 })
           alert(`Lezione non trovata. La riproduzione partirà dall'ultima lezione successiva a quella memoria, ovvero "${pillows[start + 1].innerText}"\nMODULO: ${pillows[start + 1].offsetParent.firstChild.innerText}`);
         }
       }
     }
   } else {
-    if(confirm("Nessuna lezione precedentemente visualizzata.\nLa riproduzione partirà dalla prima lezione.\nConfermare per procedere o annullare per inserire una lezione a scelta")){
+    if (confirm("Nessuna lezione precedentemente visualizzata.\nLa riproduzione partirà dalla prima lezione.\nConfermare per procedere o annullare per inserire una lezione a scelta")) {
       start = 0;
       alert(`La riproduzione partirà dalla lezione ${pillows[0].innerText}`);
-      elencoLezioni.scrollTo({top: 0})
+      elencoLezioni.scrollTo({ top: 0 })
     } else {
       let lessonToStart = prompt("Digita il titolo della lezione");
       if (!lessonToStart) {
         start = 0;
-        elencoLezioni.scrollTo({top: 0})
+        elencoLezioni.scrollTo({ top: 0 })
         alert("Nessuna lezione specificata. La riproduzione partirà dalla prima lezione.");
       } else {
         const lessonIndex = pillows.findIndex(p => p.innerText.toLowerCase().includes(lessonToStart.toLowerCase()));
         if (lessonIndex !== -1) {
           start = +lessonIndex + 1;
-          elencoLezioni.scrollTo({top: pillows[start].offsetParent.offsetTop - 100, behavior: "smooth"})
+          elencoLezioni.scrollTo({ top: pillows[start].offsetParent.offsetTop - 100, behavior: "smooth" })
           alert(`La riproduzione partirà dalla lezione ${pillows[start].innerText}`);
         } else {
           start = 0;
-          elencoLezioni.scrollTo({top: 0})
+          elencoLezioni.scrollTo({ top: 0 })
           alert("Lezione non trovata. La riproduzione partirà dalla prima lezione.");
         }
       }
@@ -362,7 +364,7 @@ const startCycle = () => {
         console.clear();
         console.log(`Ultimo riprodotto: \nID: ${i} - Titolo: ${text}\ndel Modulo: ${pillows[i].offsetParent.firstChild.innerText}`);
         console.log(`In riproduzione: \nID${i + 1} - Titolo: ${pillows[i + 1].innerText}\ndel Modulo: ${pillows[i + 1].offsetParent.firstChild.innerText}`);
-        elencoLezioni.scrollTo({top: pillows[i + 1].offsetParent.offsetTop - 100, behavior: "smooth"});
+        elencoLezioni.scrollTo({ top: pillows[i + 1].offsetParent.offsetTop - 100, behavior: "smooth" });
         pillows[i + 1].click();
       }, timeToWait);
     }

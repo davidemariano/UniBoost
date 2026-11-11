@@ -130,15 +130,16 @@ export interface ChatMessage {
 
 // ─── Tutor Ambra: quale modello risponde ─────────────────────────────────────
 
-/** `nano`: Gemini Nano integrato in Chrome, sul dispositivo. `cloud`: Gemini via API (Premium). */
+/** `nano`: Gemini Nano integrato in Chrome, sul dispositivo. `cloud`: il modello
+ *  collegato in Opzioni con la chiave API dello studente (Gemini, OpenAI o Claude). */
 export type TutorEngine = 'nano' | 'cloud';
 
-/** `auto` segue il piano: Gemini Nano per il gratuito, Gemini Cloud per il Premium. */
+/** `auto`: il modello cloud quando è collegata una chiave, altrimenti Gemini Nano. */
 export type TutorEngineChoice = 'auto' | TutorEngine;
 
-/** Il cloud richiede la licenza: senza, Ambra usa sempre Gemini Nano. */
-export const resolveTutorEngine = (choice: TutorEngineChoice, isPremium: boolean): TutorEngine =>
-  isPremium && choice !== 'nano' ? 'cloud' : 'nano';
+/** Senza una chiave collegata Ambra usa sempre Gemini Nano. */
+export const resolveTutorEngine = (choice: TutorEngineChoice, cloudConfigured: boolean): TutorEngine =>
+  cloudConfigured && choice !== 'nano' ? 'cloud' : 'nano';
 
 // ─── Agenda della didattica sincrona ─────────────────────────────────────────
 
@@ -168,7 +169,7 @@ export interface Settings {
   autoDismissWarning: boolean;
   /** Allega trascrizione e dispensa alle domande rivolte ad Ambra. */
   useLessonContext: boolean;
-  /** Modello di Ambra; `auto` lo sceglie in base al piano. */
+  /** Modello di Ambra; `auto` preferisce il modello cloud quando è collegato. */
   tutorEngine: TutorEngineChoice;
 }
 

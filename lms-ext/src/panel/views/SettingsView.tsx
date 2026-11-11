@@ -1,25 +1,12 @@
-// ─── Impostazioni, licenza e informazioni ────────────────────────────────────
+// ─── Impostazioni e informazioni ─────────────────────────────────────────────
 
-import { useState } from 'react';
-import {
-  Bot,
-  CircleCheck,
-  Crown,
-  Info,
-  KeyRound,
-  Monitor,
-  Moon,
-  ShieldCheck,
-  SlidersHorizontal,
-  Sun,
-  Trash2,
-} from 'lucide-react';
-import { PREMIUM_CHECKOUT_URL, PREMIUM_FEATURES } from '../../shared/messages';
-import type { Settings } from '../../shared/types';
-import { resolveTutorEngine } from '../../shared/types';
+import { useEffect, useRef, useState } from 'react';
+import { Bot, CircleCheck, Cloud, Info, Monitor, Moon, SlidersHorizontal, Sun, Trash2 } from 'lucide-react';
+import type { Settings, TutorEngine } from '../../shared/types';
 import { hasExtensionApis } from '../bridge';
+import type { CloudAi } from '../hooks/useCloudAi';
 import type { Nano } from '../hooks/useNano';
-import type { usePremium } from '../hooks/usePremium';
+import { CloudAiSettings } from '../components/CloudAiSettings';
 import { EngineSwitch } from '../components/EngineSwitch';
 import { Card, Spinner, Toggle } from '../components/ui';
 
@@ -34,8 +21,12 @@ const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
 interface Props {
   settings: Settings;
   onSettings: (patch: Partial<Settings>) => void;
-  premium: ReturnType<typeof usePremium>;
+  /** Modello di Ambra già risolto (Gemini Nano o il modello cloud collegato). */
+  engine: TutorEngine;
+  cloud: CloudAi;
   nano: Nano;
+  /** Aperta da «Collega una chiave API»: porta subito al riquadro del modello cloud. */
+  scrollToCloud: boolean;
   /** Apre la scheda Ambra, dove si attiva Gemini Nano. */
   onOpenTutor: () => void;
   theme: ThemeChoice;
@@ -87,8 +78,10 @@ const NanoStatusLine = ({ nano, onOpenTutor }: { nano: Nano; onOpenTutor: () => 
 export const SettingsView = ({
   settings,
   onSettings,
-  premium,
+  engine,
+  cloud,
   nano,
+  scrollToCloud,
   onOpenTutor,
   theme,
   onTheme,
@@ -96,7 +89,13 @@ export const SettingsView = ({
   version,
 }: Props) => {
   const [confirmReset, setConfirmReset] = useState(false);
-  const engine = resolveTutorEngine(settings.tutorEngine, premium.isPremium);
+  const cloudRef = useRef<HTMLDivElement>(null);
+
+  const showCloud = () => cloudRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  useEffect(() => {
+    if (scrollToCloud) cloudRef.current?.scrollIntoView({ block: 'start' });
+  }, [scrollToCloud]);
 
   const resetData = () => {
     if (!hasExtensionApis()) return;
@@ -119,67 +118,12 @@ export const SettingsView = ({
 
   return (
     <div className="flex flex-col gap-2.5">
-      <Card title="Licenza" icon={<Crown size={12} />}>
-        {premium.isPremium ? (
-          <div className="flex items-center gap-2.5 rounded-xl bg-play-soft px-3 py-2.5">
-            <ShieldCheck size={18} className="text-play" />
-            <div>
-              <p className="text-[12.5px] font-bold text-ink">Premium attivo</p>
-              <p className="text-[11px] text-ink-soft">
-                Download, Ambra con Gemini Cloud e preparazione ai test sbloccati.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            <p className="text-[11.5px] leading-snug text-ink-soft">
-              UniBoost è gratuito per scansione, riproduzione automatica, elenco delle lezioni,
-              download delle dispense e Ambra con Gemini Nano. La licenza sblocca:
-            </p>
-            <ul className="flex flex-col gap-0.5">
-              {PREMIUM_FEATURES.map((feature) => (
-                <li key={feature} className="text-[11.5px] leading-snug text-ink-soft">
-                  • {feature}
-                </li>
-              ))}
-            </ul>
-            <label className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.06em] text-ink-faint uppercase">
-              <KeyRound size={11} /> Chiave licenza
-            </label>
-            <input
-              className="field font-mono"
-              placeholder="Incolla la tua licenza…"
-              value={premium.licenseKey}
-              onChange={(e) => premium.setLicenseKey(e.target.value)}
-            />
-            <div className="flex gap-1.5">
-              <button
-                type="button"
-                className="btn btn-primary flex-1"
-                disabled={premium.isVerifying || !premium.licenseKey.trim()}
-                onClick={() => {
-                  void premium.activate().then((ok) => {
-                    if (ok) notify('success', 'Licenza attivata: tutte le funzioni sono sbloccate.');
-                  });
-                }}
-              >
-                {premium.isVerifying ? 'Verifico…' : 'Attiva'}
-              </button>
-              <a className="btn no-underline" href={PREMIUM_CHECKOUT_URL} target="_blank" rel="noopener noreferrer">
-                Acquista
-              </a>
-            </div>
-            {premium.error && <p className="text-[11px] font-medium text-danger">{premium.error}</p>}
-          </div>
-        )}
-      </Card>
-
       <Card title="Tutor Ambra" icon={<Bot size={12} />}>
         <EngineSwitch
           engine={engine}
-          isPremium={premium.isPremium}
+          cloud={cloud.config}
           onChange={(choice) => onSettings({ tutorEngine: choice })}
-          onLocked={() => notify('info', 'Gemini Cloud è incluso nella licenza Premium.')}
+          onConfigure={showCloud}
         />
         {engine === 'nano' && <NanoStatusLine nano={nano} onOpenTutor={onOpenTutor} />}
         <div className="mt-1.5">
@@ -191,6 +135,18 @@ export const SettingsView = ({
           />
         </div>
       </Card>
+
+      <div ref={cloudRef} className="scroll-mt-2.5">
+        <Card title="Modello cloud · facoltativo" icon={<Cloud size={12} />}>
+          {cloud.loaded ? (
+            <CloudAiSettings cloud={cloud} engine={engine} onSettings={onSettings} notify={notify} />
+          ) : (
+            <p className="flex items-center gap-1.5 text-[11px] text-ink-soft">
+              <Spinner size={12} /> Carico la configurazione…
+            </p>
+          )}
+        </Card>
+      </div>
 
       <Card title="Comportamento" icon={<SlidersHorizontal size={12} />}>
         <Toggle

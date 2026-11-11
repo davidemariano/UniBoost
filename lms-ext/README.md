@@ -11,7 +11,7 @@ niente più overlay iniettato nella pagina dell'ateneo.
 │  side panel      │ ─────────────────────────────► │  content script   │
 │  (React + TW)    │ ◄───────────────────────────── │  (solo DOM LMS)   │
 └────────┬─────────┘   stato + log (runtime msg)    └───────────────────┘
-         │ licenza, Gemini, download
+         │ modello cloud, download
          ▼
 ┌──────────────────┐
 │ service worker   │
@@ -25,38 +25,23 @@ niente più overlay iniettato nella pagina dell'ateneo.
 - **`src/content/`** — nessuna UI: apre le sezioni, legge le pillole, riproduce
   la coda, legge le domande del test e raccoglie i link media. Pubblica lo stato
   al panel.
-- **`src/background.ts`** — apre il panel al clic sull'icona, gestisce download,
-  licenza Lemon Squeezy e chiamate a Gemini (la chiave resta nel worker).
+- **`src/background.ts`** — apre il panel al clic sull'icona, gestisce i download
+  e le chiamate al modello cloud collegato dallo studente (adattatori in `src/cloud/`).
 - **`src/shared/`** — tipi e protocollo dei messaggi condivisi.
 
-## Gratuito e Premium
+## Tutto gratuito
 
-UniBoost è freemium. Il piano gratuito comprende Home, Lezioni, Agenda, il
-download delle dispense e la tutor Ambra con Gemini Nano; la licenza Lemon
-Squeezy sblocca il resto.
+Non c'è più una licenza: scansione e riproduzione automatica, lezioni, agenda,
+download di dispense, video e sottotitoli, scheda Test e tutor Ambra sono
+disponibili per tutti, senza lucchetti né inviti all'acquisto. Il service worker
+non controlla più nulla prima dei download; al primo avvio dopo l'aggiornamento
+cancella dallo storage `is_premium` e `lemon_license` lasciati dalle versioni
+precedenti.
 
-| Funzione | Gratuito | Premium |
-|---|:--:|:--:|
-| Scansione, statistiche, riproduzione automatica | ✅ | ✅ |
-| Elenco lezioni con titoli completi | ✅ | ✅ |
-| Agenda delle lezioni live ed esportazione in .ics | ✅ | ✅ |
-| Download delle dispense (PDF) | ✅ | ✅ |
-| Tutor Ambra con Gemini Nano (sul dispositivo) | ✅ | ✅ |
-| Tutor Ambra con Gemini Cloud (predefinito per il Premium) | — | ✅ |
-| Download dei video | — | ✅ |
-| Download dei sottotitoli (TXT) | — | ✅ |
-| Scheda Test (ripasso guidato) | — | ✅ |
-
-Le voci a pagamento restano visibili nel menu con un lucchetto e mostrano cosa
-sbloccano: la chiave si incolla in *Opzioni → Licenza* e viene validata da
-`api.lemonsqueezy.com/v1/licenses/validate`.
-
-Il controllo non è solo grafico: il service worker verifica la licenza prima di
-ogni chiamata a Gemini Cloud e prima dei download che non finiscono in
-`UniBoost_Dispense/` (`FREE_DOWNLOAD_PREFIX`), così le funzioni a pagamento non
-partono nemmeno se qualcuno aggira l'interfaccia. Anche `UniBoost_Calendario/`
-(`CALENDAR_DOWNLOAD_PREFIX`) è libera, ma solo per i `data:text/calendar`
-generati dal panel: non diventa una scorciatoia per scaricare i video.
+L'unica scelta riguarda il modello di Ambra: di base **Gemini Nano**, sul
+computer dello studente e senza costi; in alternativa un **modello cloud** con
+la chiave API dello studente (vedi sotto). Nessuna chiave è inclusa
+nell'estensione.
 
 ## Agenda della didattica sincrona
 
@@ -119,16 +104,18 @@ dalle comunicazioni d'ateneo del 2026: se cambiano, il testo sta tutto in
 
 ## Tutor Ambra
 
-Ambra ha due modelli. Il gratuito usa **Gemini Nano**, integrato in Chrome, che
-risponde dal computer dello studente; il Premium usa di default **Gemini Cloud**
-(chiave API nel service worker) e può passare a Nano. La scelta è
-`Settings.tutorEngine` (`auto` | `nano` | `cloud`), risolta da
-`resolveTutorEngine` (`src/shared/types.ts`): senza licenza vale sempre Nano, e i
-clic di chi non ha la licenza non salvano preferenze, così chi la acquista parte
-da Gemini Cloud. Stessa lezione e stesso modello: la conversazione prosegue;
-cambiando modello ne parte una nuova (i messaggi restano visibili).
+Ambra ha due modelli. Di base usa **Gemini Nano**, integrato in Chrome, che
+risponde dal computer dello studente. In alternativa lo studente collega in
+*Opzioni → Modello cloud* la propria chiave API di **Google Gemini**, **OpenAI** o
+**Anthropic Claude** e sceglie il modello. La scelta è `Settings.tutorEngine`
+(`auto` | `nano` | `cloud`), risolta da `resolveTutorEngine`
+(`src/shared/types.ts`): senza chiave vale sempre Nano; con una chiave collegata
+`auto` usa il modello cloud, e collegarne una imposta `cloud`. Il selettore in
+cima ad Ambra passa dall'uno all'altro. Stessa lezione e stesso modello: la
+conversazione prosegue; cambiando modello ne parte una nuova (i messaggi restano
+visibili).
 
-### Gemini Nano (gratuito)
+### Gemini Nano (predefinito)
 
 Prompt API di Chrome (`LanguageModel`), stabile nelle estensioni da Chrome 138 e
 esposta solo alle finestre: vive nel side panel, non nel service worker.
@@ -167,26 +154,56 @@ esposta solo alle finestre: vive nel side panel, non nel service worker.
    senza le risposte fallite. La nota sotto la chat dice cosa è entrato
    («trascrizione (estratto)»).
 
-### Gemini Cloud (Premium)
+### Modello cloud con la chiave dello studente
 
-Le risposte arrivano **in streaming** dalla Interactions API
-(`POST v1beta/interactions` con `stream: true`, modello `gemini-2.5-flash`): il
-service worker legge gli eventi SSE e li inoltra al panel su una porta
-long-lived, così il testo compare mentre viene generato.
+**Configurazione** (`src/panel/components/CloudAiSettings.tsx`, catalogo in
+`src/shared/ai-providers.ts`): fornitore, chiave API (nascosta, con «Crea una
+chiave» verso la console del fornitore) e modello, con suggerimenti che dopo la
+verifica diventano l'elenco reale dei modelli della chiave. «Verifica e collega»:
 
-La conversazione **resta sul server**: ogni risposta porta un `id` che il turno
-successivo passa come `previous_interaction_id`, quindi a ogni domanda inviamo
-solo la domanda, non tutta la chat né la trascrizione. Nella scheda Ambra la
-catena riparte da zero solo quando cambia la pillola aperta; nella scheda Test
-l'apertura porta trascrizione e quiz, le domande successive no. Se l'interazione
-scade sul server (un giorno sul piano gratuito) il panel riapre da solo la
-conversazione con il contesto.
+1. chiede a Chrome il permesso per l'host del fornitore: i tre host sono in
+   `optional_host_permissions`, quindi chi usa solo Nano non concede nulla. La
+   richiesta parte nel gestore del clic, prima di ogni `await`;
+2. verifica la chiave elencando i modelli (`AI_LIST_MODELS` al service worker) e
+   controlla che il modello scelto sia tra questi;
+3. salva `{ provider, model, apiKey }` in `uniboostCloudAi` (`chrome.storage.local`,
+   mai sincronizzato). Sta fuori da `uniboostSettings` perché quelle preferenze
+   vengono inoltrate al content script: la chiave non deve arrivarci.
 
-Lo stile è imposto da `system_instruction` (`src/panel/ai.ts`): niente
+«Rimuovi» cancella la chiave e restituisce il permesso dell'host; Ambra torna a
+Gemini Nano. La UI avvisa che con il modello cloud domanda, trascrizione e
+dispensa vengono inviate al fornitore, e che i costi li addebita il fornitore.
+
+**Service worker** (`src/cloud/`): legge la configurazione a ogni richiesta e
+inoltra al panel il testo in streaming su una porta long-lived. Un adattatore per
+fornitore:
+
+| Fornitore | API | Conversazione |
+|---|---|---|
+| Google Gemini | Interactions API (`v1beta/interactions`), SSE | sul server: `previous_interaction_id` |
+| OpenAI | Responses API (`v1/responses`), SSE | sul server: `previous_response_id` |
+| Anthropic Claude | Messages API con `@anthropic-ai/sdk` | nel worker: `chrome.storage.session`, ultime 12 conversazioni |
+
+A ogni domanda il panel invia solo la domanda; la prima porta trascrizione e
+dispensa. Per Claude il worker rimanda la cronologia completa (risposte comprese,
+blocchi di ragionamento inclusi, così com'erano) con `cache_control` sul prompt,
+così dal secondo turno trascrizione e dispensa si leggono dalla cache. Sui modelli
+Claude di ultima generazione chiede `effort: "low"` e, dove supportato, attiva
+`fallbacks: "default"` (beta `server-side-fallback-2026-07-01`): se un filtro di
+sicurezza rifiuta la richiesta l'API la ripete su un altro modello; un rifiuto
+senza testo diventa un messaggio d'errore. La chiave viaggia come
+`Authorization: Bearer`, come fa l'SDK 1.x.
+
+Gli id restituiti al panel sono `fornitore|modello|id` (`formatThreadId`): se la
+conversazione è stata aperta con un altro fornitore o modello, o è scaduta sul
+server, o il browser è stato riavviato (Claude), il worker risponde con
+`retryWithoutState` e il panel la riapre da solo con il contesto.
+
+Lo stile è imposto dalle istruzioni di sistema (`src/shared/prompts.ts`): niente
 convenevoli in apertura, niente markdown, elenchi con "•". `toPlainText`
 (`src/shared/plain-text.ts`) ripulisce comunque il markdown residuo e l'eventuale
-frase di cortesia, mentre `createSseParser` (`src/shared/sse.ts`) ricostruisce il
-testo anche quando gli eventi arrivano spezzati a metà.
+frase di cortesia, mentre `createSseParser` (`src/shared/sse.ts`) ricostruisce gli
+eventi anche quando arrivano spezzati a metà o con `\r\n`.
 
 ## Test di fine lezione
 
@@ -213,6 +230,11 @@ indicare l'opzione corretta né citare le lettere A/B/C/D.
    lezione non prevede il test e la scheda lo dice.
 4. `src/shared/prompts.ts` compone il prompt (lezione, elenco delle pillole, trascrizione,
    domande); il ripasso e le domande di approfondimento restano in `uniboostTestPrep`.
+5. Scrive il ripasso il modello in uso per Ambra. Con Gemini Nano la trascrizione di una
+   lezione intera non entra nella finestra: `buildNanoTestSystem` tiene i brani con più
+   concetti in comune con domande e opzioni (`excerptForQuiz`), nell'ordine della lezione,
+   e la scheda lo segnala sotto il ripasso. Le domande di approfondimento con Nano
+   ripartono dal ripasso salvato (`buildNanoTestFollowupSystem`).
 
 Non tutte le lezioni hanno un test: se il pulsante *Esegui* manca, la scheda lo
 segnala e passa oltre.
@@ -258,10 +280,11 @@ Per provarla in Chrome: `chrome://extensions` → *Modalità sviluppatore* →
 apre il pannello laterale; se la pagina dell'LMS era già aperta prima
 dell'installazione, il panel chiede di ricaricarla.
 
-La chiave Gemini va in `.env` come `VITE_GEMINI_API_KEY` (viene compilata nel
-service worker).
+Nel codice non c'è nessuna chiave: il modello cloud usa quella che lo studente
+inserisce in Opzioni. Il file `.env` non serve più.
 
-In anteprima si possono forzare piano e stato di Gemini Nano da localStorage:
-`uniboost-preview-premium` = `1` e `uniboost-preview-nano` = uno fra
-`downloadable`, `downloading`, `available`, `unavailable`, `disabled`,
-`outdated`, `unsupported` (con `available` le risposte sono simulate).
+In anteprima si può forzare lo stato di Gemini Nano da localStorage:
+`uniboost-preview-nano` = uno fra `downloadable`, `downloading`, `available`,
+`unavailable`, `disabled`, `outdated`, `unsupported` (con `available` le risposte
+sono simulate). La verifica della chiave in anteprima non usa la rete: accetta
+qualsiasi chiave e propone i modelli suggeriti.

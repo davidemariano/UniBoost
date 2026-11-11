@@ -76,7 +76,7 @@ const PREVIEW_REPLY = `La misurazione è il confronto fra una grandezza e un cam
 Questa è un'anteprima locale: su Chrome risponde il modello configurato.`;
 
 /** Simula lo stream fuori da Chrome, così l'anteprima resta usabile. */
-const previewStream = async (onChunk: (text: string) => void): Promise<AmbraResult> => {
+export const previewStream = async (onChunk: (text: string) => void): Promise<AmbraResult> => {
   const words = PREVIEW_REPLY.split(' ');
   let text = '';
   for (const word of words) {

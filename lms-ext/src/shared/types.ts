@@ -122,7 +122,23 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   text: string;
   at: number;
+  /** Modello che ha scritto la risposta (assente nei messaggi precedenti a Gemini Nano). */
+  engine?: TutorEngine;
+  /** Risposta non riuscita (testo d'errore): resta fuori dalla memoria del modello. */
+  failed?: boolean;
 }
+
+// ─── Tutor Ambra: quale modello risponde ─────────────────────────────────────
+
+/** `nano`: Gemini Nano integrato in Chrome, sul dispositivo. `cloud`: Gemini via API (Premium). */
+export type TutorEngine = 'nano' | 'cloud';
+
+/** `auto` segue il piano: Gemini Nano per il gratuito, Gemini Cloud per il Premium. */
+export type TutorEngineChoice = 'auto' | TutorEngine;
+
+/** Il cloud richiede la licenza: senza, Ambra usa sempre Gemini Nano. */
+export const resolveTutorEngine = (choice: TutorEngineChoice, isPremium: boolean): TutorEngine =>
+  isPremium && choice !== 'nano' ? 'cloud' : 'nano';
 
 // ─── Agenda della didattica sincrona ─────────────────────────────────────────
 
@@ -152,12 +168,15 @@ export interface Settings {
   autoDismissWarning: boolean;
   /** Allega trascrizione e dispensa alle domande rivolte ad Ambra. */
   useLessonContext: boolean;
+  /** Modello di Ambra; `auto` lo sceglie in base al piano. */
+  tutorEngine: TutorEngineChoice;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   filter: 'ALL',
   autoDismissWarning: true,
   useLessonContext: true,
+  tutorEngine: 'auto',
 };
 
 export const emptyState = (): LmsState => ({

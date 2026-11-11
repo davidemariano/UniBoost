@@ -20,7 +20,8 @@ niente più overlay iniettato nella pagina dell'ateneo.
 
 - **`src/panel/`** — la "home base": navigazione a schede (Home, Lezioni,
   Agenda, Download, Test, Ambra, Opzioni), tema chiaro/scuro, notifiche non invasive.
-  Nessun `alert()`: gli avvisi passano da toast e dal registro attività.
+  Nessun `alert()`: gli avvisi passano da toast e dal registro attività. Qui gira
+  anche Gemini Nano (`src/panel/nano.ts`): la Prompt API non esiste nei worker.
 - **`src/content/`** — nessuna UI: apre le sezioni, legge le pillole, riproduce
   la coda, legge le domande del test e raccoglie i link media. Pubblica lo stato
   al panel.
@@ -30,8 +31,9 @@ niente più overlay iniettato nella pagina dell'ateneo.
 
 ## Gratuito e Premium
 
-UniBoost è freemium. Il piano gratuito comprende Home, Lezioni, Agenda e il
-download delle dispense; la licenza Lemon Squeezy sblocca il resto.
+UniBoost è freemium. Il piano gratuito comprende Home, Lezioni, Agenda, il
+download delle dispense e la tutor Ambra con Gemini Nano; la licenza Lemon
+Squeezy sblocca il resto.
 
 | Funzione | Gratuito | Premium |
 |---|:--:|:--:|
@@ -39,17 +41,18 @@ download delle dispense; la licenza Lemon Squeezy sblocca il resto.
 | Elenco lezioni con titoli completi | ✅ | ✅ |
 | Agenda delle lezioni live ed esportazione in .ics | ✅ | ✅ |
 | Download delle dispense (PDF) | ✅ | ✅ |
+| Tutor Ambra con Gemini Nano (sul dispositivo) | ✅ | ✅ |
+| Tutor Ambra con Gemini Cloud (predefinito per il Premium) | — | ✅ |
 | Download dei video | — | ✅ |
 | Download dei sottotitoli (TXT) | — | ✅ |
 | Scheda Test (ripasso guidato) | — | ✅ |
-| Tutor Ambra | — | ✅ |
 
 Le voci a pagamento restano visibili nel menu con un lucchetto e mostrano cosa
 sbloccano: la chiave si incolla in *Opzioni → Licenza* e viene validata da
 `api.lemonsqueezy.com/v1/licenses/validate`.
 
 Il controllo non è solo grafico: il service worker verifica la licenza prima di
-ogni chiamata al modello e prima dei download che non finiscono in
+ogni chiamata a Gemini Cloud e prima dei download che non finiscono in
 `UniBoost_Dispense/` (`FREE_DOWNLOAD_PREFIX`), così le funzioni a pagamento non
 partono nemmeno se qualcuno aggira l'interfaccia. Anche `UniBoost_Calendario/`
 (`CALENDAR_DOWNLOAD_PREFIX`) è libera, ma solo per i `data:text/calendar`
@@ -115,6 +118,56 @@ dalle comunicazioni d'ateneo del 2026: se cambiano, il testo sta tutto in
 `SyncLessonsInfo` (`src/panel/views/AgendaView.tsx`).
 
 ## Tutor Ambra
+
+Ambra ha due modelli. Il gratuito usa **Gemini Nano**, integrato in Chrome, che
+risponde dal computer dello studente; il Premium usa di default **Gemini Cloud**
+(chiave API nel service worker) e può passare a Nano. La scelta è
+`Settings.tutorEngine` (`auto` | `nano` | `cloud`), risolta da
+`resolveTutorEngine` (`src/shared/types.ts`): senza licenza vale sempre Nano, e i
+clic di chi non ha la licenza non salvano preferenze, così chi la acquista parte
+da Gemini Cloud. Stessa lezione e stesso modello: la conversazione prosegue;
+cambiando modello ne parte una nuova (i messaggi restano visibili).
+
+### Gemini Nano (gratuito)
+
+Prompt API di Chrome (`LanguageModel`), stabile nelle estensioni da Chrome 138 e
+esposta solo alle finestre: vive nel side panel, non nel service worker.
+
+1. **Attivazione con un clic.** `checkNano()` traduce `LanguageModel.availability()`
+   negli stati della guida. Se il modello è `downloadable`, il pulsante «Attiva
+   Gemini Nano» chiama `downloadNano()` direttamente nel gestore del clic: Chrome
+   avvia il download solo durante un gesto dell'utente. L'avanzamento arriva da
+   `monitor` / `downloadprogress`; `useNano` vive nella shell, così il download
+   resta seguito anche cambiando scheda, e a fine download compare un toast.
+2. **Guida passo passo** (`src/panel/components/NanoSetup.tsx`) negli altri casi:
+   browser non Chrome o mobile, Chrome precedente alla 138
+   (`chrome://settings/help`), API spenta (`chrome://flags/#prompt-api-for-gemini-nano`
+   e `#optimization-guide-on-device-model`, con «Enabled BypassPerfRequirement»
+   per i computer al limite; `chrome://policy` sui computer gestiti), requisiti
+   non soddisfatti (`chrome://on-device-internals` per il motivo esatto). I
+   pulsanti «Apri» usano `chrome.tabs.create`, perché le pagine `chrome://` non si
+   aprono dai link; se non riesce, l'indirizzo viene copiato.
+   Requisiti di Chrome: Windows 10/11, macOS 13+, Linux o Chromebook Plus; 22 GB
+   liberi sul disco del profilo (sotto i 10 GB il modello viene rimosso); GPU con
+   più di 4 GB di VRAM oppure 16 GB di RAM e 4 core; rete senza limiti per il
+   primo download.
+3. **Italiano.** Le lingue ufficiali sono `en`, `ja`, `es`, `de`, `fr` (doc di
+   ottobre 2026): chiedendo `it`, `availability()` risponde `unavailable` (verificato
+   su Chrome 157) anche dove il modello funziona. `checkNano()` prova prima con
+   `it` e, se non è supportato, ripiega sulla richiesta senza lingua; quando
+   Chrome aggiungerà l'italiano verrà dichiarato da solo. La UI avvisa che qualche
+   risposta può essere imprecisa.
+4. **Contesto.** La finestra è piccola, ma Chrome non scarta mai il prompt di
+   sistema: trascrizione e dispensa vanno lì, ritagliate da `buildNanoSystem`
+   (`src/shared/prompts.ts`) entro il 45% di `contextWindow`, misurato con
+   `measureContextUsage` (con ripiego sui vecchi `inputQuota` /
+   `measureInputUsage`). Quando la sessione si riempie Chrome scarta gli scambi più
+   vecchi, non la lezione. Se il pannello si chiude, la memoria si ricostruisce
+   dai messaggi della conversazione (`since`), entro il 25% della finestra e
+   senza le risposte fallite. La nota sotto la chat dice cosa è entrato
+   («trascrizione (estratto)»).
+
+### Gemini Cloud (Premium)
 
 Le risposte arrivano **in streaming** dalla Interactions API
 (`POST v1beta/interactions` con `stream: true`, modello `gemini-2.5-flash`): il
@@ -207,3 +260,8 @@ dell'installazione, il panel chiede di ricaricarla.
 
 La chiave Gemini va in `.env` come `VITE_GEMINI_API_KEY` (viene compilata nel
 service worker).
+
+In anteprima si possono forzare piano e stato di Gemini Nano da localStorage:
+`uniboost-preview-premium` = `1` e `uniboost-preview-nano` = uno fra
+`downloadable`, `downloading`, `available`, `unavailable`, `disabled`,
+`outdated`, `unsupported` (con `available` le risposte sono simulate).

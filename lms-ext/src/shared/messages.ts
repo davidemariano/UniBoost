@@ -34,7 +34,7 @@ export const PREMIUM_FEATURES = [
   'Download dei video delle lezioni',
   'Download dei sottotitoli in TXT',
   'Preparazione al test di fine lezione',
-  'Tutor Ambra, con il contesto della lezione',
+  'Ambra con Gemini Cloud: risposte più accurate e contesto completo',
 ] as const;
 
 export type PanelCommand =

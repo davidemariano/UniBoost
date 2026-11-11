@@ -52,6 +52,18 @@ export const reloadTab = (tabId: number) => chrome.tabs.reload(tabId);
 
 export const openLmsTab = () => void sendToBackground({ type: 'OPEN_LMS' });
 
+/** Apre una pagina in una nuova scheda, anche `chrome://`, che dai link normali non si apre.
+ *  false se non è stato possibile: chi chiama ripiega sul copiare l'indirizzo. */
+export const openBrowserPage = async (url: string): Promise<boolean> => {
+  if (!hasExtensionApis()) return false;
+  try {
+    await chrome.tabs.create({ url });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 export const readStorage = <T>(key: string): Promise<T | null> =>
   new Promise((resolve) => {
     if (!hasExtensionApis()) return resolve(null);

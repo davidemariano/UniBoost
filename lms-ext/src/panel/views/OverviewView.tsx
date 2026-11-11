@@ -231,8 +231,8 @@ export const OverviewView = ({
             <div>
               <h3 className="text-[12.5px] font-bold text-ink">Stai usando UniBoost gratuito</h3>
               <p className="mt-0.5 text-[11.5px] leading-snug text-ink-soft">
-                Scansione, riproduzione automatica ed elenco lezioni sono inclusi, come il download
-                delle dispense. Con la licenza Premium sblocchi anche:
+                Scansione, riproduzione automatica, elenco lezioni, download delle dispense e la tutor
+                Ambra con Gemini Nano sono inclusi. Con la licenza Premium sblocchi anche:
               </p>
               <ul className="mt-1 flex flex-col gap-0.5">
                 {PREMIUM_FEATURES.map((feature) => (

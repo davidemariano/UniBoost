@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import {
+  Bot,
+  CircleCheck,
   Crown,
   Info,
   KeyRound,
@@ -14,9 +16,12 @@ import {
 } from 'lucide-react';
 import { PREMIUM_CHECKOUT_URL, PREMIUM_FEATURES } from '../../shared/messages';
 import type { Settings } from '../../shared/types';
+import { resolveTutorEngine } from '../../shared/types';
 import { hasExtensionApis } from '../bridge';
+import type { Nano } from '../hooks/useNano';
 import type { usePremium } from '../hooks/usePremium';
-import { Card, Toggle } from '../components/ui';
+import { EngineSwitch } from '../components/EngineSwitch';
+import { Card, Spinner, Toggle } from '../components/ui';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
 
@@ -30,14 +35,68 @@ interface Props {
   settings: Settings;
   onSettings: (patch: Partial<Settings>) => void;
   premium: ReturnType<typeof usePremium>;
+  nano: Nano;
+  /** Apre la scheda Ambra, dove si attiva Gemini Nano. */
+  onOpenTutor: () => void;
   theme: ThemeChoice;
   onTheme: (theme: ThemeChoice) => void;
   notify: (level: 'info' | 'success' | 'warn' | 'error', text: string) => void;
   version: string;
 }
 
-export const SettingsView = ({ settings, onSettings, premium, theme, onTheme, notify, version }: Props) => {
+const NanoStatusLine = ({ nano, onOpenTutor }: { nano: Nano; onOpenTutor: () => void }) => {
+  const { state } = nano.status;
+  if (state === 'checking') {
+    return (
+      <p className="mt-2 flex items-center gap-1.5 text-[11px] text-ink-soft">
+        <Spinner size={12} /> Verifico Gemini Nano…
+      </p>
+    );
+  }
+  if (state === 'available') {
+    return (
+      <p className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-play">
+        <CircleCheck size={12} /> Gemini Nano è pronto su questo computer.
+      </p>
+    );
+  }
+  return (
+    <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-warn-soft px-2.5 py-2">
+      <span className="text-[11px] leading-snug text-warn">
+        {state === 'downloading'
+          ? 'Gemini Nano si sta scaricando.'
+          : state === 'downloadable'
+            ? 'Gemini Nano va attivato: basta un clic.'
+            : 'Gemini Nano non è attivo su questo computer.'}
+      </span>
+      <button
+        type="button"
+        className="btn btn-sm flex-shrink-0"
+        onClick={() => {
+          // Il download parte qui, nel clic; l'avanzamento si segue nella scheda Ambra.
+          if (state === 'downloadable') nano.activate();
+          onOpenTutor();
+        }}
+      >
+        {state === 'downloadable' ? 'Attiva' : state === 'downloading' ? 'Vedi' : 'Guida'}
+      </button>
+    </div>
+  );
+};
+
+export const SettingsView = ({
+  settings,
+  onSettings,
+  premium,
+  nano,
+  onOpenTutor,
+  theme,
+  onTheme,
+  notify,
+  version,
+}: Props) => {
   const [confirmReset, setConfirmReset] = useState(false);
+  const engine = resolveTutorEngine(settings.tutorEngine, premium.isPremium);
 
   const resetData = () => {
     if (!hasExtensionApis()) return;
@@ -66,14 +125,16 @@ export const SettingsView = ({ settings, onSettings, premium, theme, onTheme, no
             <ShieldCheck size={18} className="text-play" />
             <div>
               <p className="text-[12.5px] font-bold text-ink">Premium attivo</p>
-              <p className="text-[11px] text-ink-soft">Download, tutor Ambra e quiz assistito sbloccati.</p>
+              <p className="text-[11px] text-ink-soft">
+                Download, Ambra con Gemini Cloud e preparazione ai test sbloccati.
+              </p>
             </div>
           </div>
         ) : (
           <div className="flex flex-col gap-2">
             <p className="text-[11.5px] leading-snug text-ink-soft">
-              UniBoost è gratuito per scansione, riproduzione automatica, elenco delle lezioni e
-              download delle dispense. La licenza sblocca:
+              UniBoost è gratuito per scansione, riproduzione automatica, elenco delle lezioni,
+              download delle dispense e Ambra con Gemini Nano. La licenza sblocca:
             </p>
             <ul className="flex flex-col gap-0.5">
               {PREMIUM_FEATURES.map((feature) => (
@@ -113,21 +174,31 @@ export const SettingsView = ({ settings, onSettings, premium, theme, onTheme, no
         )}
       </Card>
 
-      <Card title="Comportamento" icon={<SlidersHorizontal size={12} />}>
-        <div className="flex flex-col gap-1">
-          <Toggle
-            checked={settings.autoDismissWarning}
-            onChange={(value) => onSettings({ autoDismissWarning: value })}
-            label="Chiudi l'avviso di riproduzione simultanea"
-            description="L'LMS mette in pausa il video con un popup: UniBoost lo rimuove e riprende la riproduzione."
-          />
+      <Card title="Tutor Ambra" icon={<Bot size={12} />}>
+        <EngineSwitch
+          engine={engine}
+          isPremium={premium.isPremium}
+          onChange={(choice) => onSettings({ tutorEngine: choice })}
+          onLocked={() => notify('info', 'Gemini Cloud è incluso nella licenza Premium.')}
+        />
+        {engine === 'nano' && <NanoStatusLine nano={nano} onOpenTutor={onOpenTutor} />}
+        <div className="mt-1.5">
           <Toggle
             checked={settings.useLessonContext}
             onChange={(value) => onSettings({ useLessonContext: value })}
-            label="Contesto della lezione per Ambra"
-            description="Allega trascrizione e dispensa alle domande rivolte al tutor."
+            label="Contesto della lezione"
+            description="Allega trascrizione e dispensa alle domande rivolte ad Ambra."
           />
         </div>
+      </Card>
+
+      <Card title="Comportamento" icon={<SlidersHorizontal size={12} />}>
+        <Toggle
+          checked={settings.autoDismissWarning}
+          onChange={(value) => onSettings({ autoDismissWarning: value })}
+          label="Chiudi l'avviso di riproduzione simultanea"
+          description="L'LMS mette in pausa il video con un popup: UniBoost lo rimuove e riprende la riproduzione."
+        />
       </Card>
 
       <Card title="Aspetto" icon={<Sun size={12} />}>

@@ -22,6 +22,7 @@ import { hasExtensionApis, openLmsTab, readStorage, sendToTab, writeStorage } fr
 import { Badge, Card, EmptyState, Spinner, ToastStack } from './components/ui';
 import { useAgenda } from './hooks/useAgenda';
 import { useBridge } from './hooks/useBridge';
+import { useNano } from './hooks/useNano';
 import { usePremium } from './hooks/usePremium';
 import { useSettings } from './hooks/useSettings';
 import { useToasts } from './hooks/useToasts';
@@ -43,7 +44,8 @@ const NAV: { id: ViewId; label: string; icon: typeof LayoutDashboard; premium?: 
   { id: 'agenda', label: 'Agenda', icon: CalendarDays },
   { id: 'downloads', label: 'Download', icon: Download },
   { id: 'test', label: 'Test', icon: BookOpenCheck, premium: true },
-  { id: 'tutor', label: 'Ambra', icon: Bot, premium: true },
+  // Ambra è gratuita con Gemini Nano; Gemini Cloud si sceglie dentro la scheda.
+  { id: 'tutor', label: 'Ambra', icon: Bot },
   { id: 'settings', label: 'Opzioni', icon: SettingsIcon },
 ];
 
@@ -64,6 +66,8 @@ export const App = () => {
   const premium = usePremium();
   const { toasts, toast, dismiss } = useToasts();
   const agenda = useAgenda(bridge, toast);
+  // Nella shell, come l'agenda: il download del modello resta seguito anche cambiando scheda.
+  const nano = useNano(toast);
 
   // Le preferenze valgono anche per il content script, che agisce sul DOM.
   const pushSettings = useCallback((next: Settings) => {
@@ -218,6 +222,8 @@ export const App = () => {
                 isPremium={premium.isPremium}
                 settings={settings}
                 onSettings={update}
+                nano={nano}
+                notify={toast}
               />
             )}
             {view === 'settings' && (
@@ -225,6 +231,8 @@ export const App = () => {
                 settings={settings}
                 onSettings={update}
                 premium={premium}
+                nano={nano}
+                onOpenTutor={() => setView('tutor')}
                 theme={theme}
                 onTheme={changeTheme}
                 notify={toast}

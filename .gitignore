@@ -5,3 +5,7 @@ videos_downloader/mercatorum_videos
 .claude
 *.txt
 *.zip
+.env
+.env.*
+__pycache__/
+*.pyc

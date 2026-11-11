@@ -163,8 +163,8 @@ const handle = async (command: PanelCommand): Promise<CommandResult> => {
     case 'GET_TRANSCRIPTS':
       return { ok: true, transcript: await collectTranscripts(command.lessonIds) };
 
-    // L'agenda risponde a operazione conclusa: l'API impiega pochi secondi,
-    // la lettura della pagina si può interrompere con CANCEL_TASK.
+    // L'agenda risponde a operazione conclusa: l'API impiega pochi secondi, la
+    // lettura della pagina si può interrompere con CANCEL_TASK.
     case 'FETCH_SCHEDULE':
       try {
         return { ok: true, schedule: await fetchScheduleFromApi() };

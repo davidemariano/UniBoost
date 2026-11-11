@@ -1,21 +1,13 @@
 // ─── Agenda della didattica sincrona: logica pura ────────────────────────────
-// Niente DOM e niente API di Chrome: qui si interpretano le risposte dell'API e
-// i testi letti dalla pagina, si filtrano le lezioni e si tiene traccia di
-// quelle già esportate. Tutto è verificabile con `node --test`.
+// Niente DOM e niente API di Chrome: qui si interpretano le risposte dell'API
+// dell'LMS e i testi della pagina «Lezioni programmate», si filtrano le lezioni
+// e si tiene traccia di quelle già esportate. Tutto è verificabile con `node --test`.
 
 import type { IcsEvent } from './ics';
 import type { ScheduledSession } from './types';
 
-/** Fuso dell'ateneo: vale per le date dell'API che arrivano senza fuso. */
-export const SCHEDULE_TIMEZONE = 'Europe/Rome';
-
 /** Nome proposto per il calendario che riceve le lezioni. */
 export const CALENDAR_NAME = 'Mercatorum – Lezioni live';
-
-type Json = Record<string, unknown>;
-
-const isRecord = (value: unknown): value is Json =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const clean = (value: string): string => value.replace(/\s+/g, ' ').trim();
 
@@ -44,399 +36,14 @@ export const hashString = (value: string): string => {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 };
 
-/** Impronta corso|titolo|inizio: riconosce la stessa lezione letta da fonti diverse. */
+/** Impronta corso|titolo|inizio: riconosce una lezione già esportata con un'altra chiave. */
 export const contentKey = (course: string, title: string, start: string): string =>
   `${plain(course)}|${plain(title)}|${start}`;
-
-// ─── Fusi orari ──────────────────────────────────────────────────────────────
-
-const zoneFormatters = new Map<string, Intl.DateTimeFormat>();
-
-/** L'ora "da orologio" che `instant` ha nel fuso indicato, espressa come se fosse UTC. */
-const wallClockAsUtc = (instant: number, timeZone: string): number => {
-  let format = zoneFormatters.get(timeZone);
-  if (!format) {
-    format = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: 'numeric',
-      second: 'numeric',
-    });
-    zoneFormatters.set(timeZone, format);
-  }
-  const parts = format.formatToParts(new Date(instant));
-  const pick = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-  return Date.UTC(pick('year'), pick('month') - 1, pick('day'), pick('hour'), pick('minute'), pick('second'));
-};
-
-const resolveZone = (zone: unknown): string => {
-  if (typeof zone !== 'string' || !zone.trim()) return SCHEDULE_TIMEZONE;
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: zone.trim() });
-    return zone.trim();
-  } catch {
-    return SCHEDULE_TIMEZONE;
-  }
-};
-
-/** «18:00 del 18/06/2027 a Roma» → istante UTC, ora legale compresa. */
-export const zonedTimeToUtc = (
-  year: number,
-  month: number,
-  day: number,
-  hour: number,
-  minute: number,
-  second = 0,
-  timeZone: string = SCHEDULE_TIMEZONE,
-): Date | null => {
-  if (hour > 23 || minute > 59 || second > 59) return null;
-  const wall = Date.UTC(year, month - 1, day, hour, minute, second);
-  const check = new Date(wall);
-  // Scarta le date inesistenti ("31 giugno") invece di farle slittare.
-  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null;
-  try {
-    const offsetAt = (instant: number) => wallClockAsUtc(instant, timeZone) - Math.floor(instant / 1000) * 1000;
-    const guess = wall - offsetAt(wall);
-    return new Date(wall - offsetAt(guess));
-  } catch {
-    return null;
-  }
-};
-
-interface DayParts {
-  year: number;
-  month: number;
-  day: number;
-}
-
-const dayInZone = (date: Date, timeZone: string): DayParts => {
-  const wall = new Date(wallClockAsUtc(date.getTime(), timeZone));
-  return { year: wall.getUTCFullYear(), month: wall.getUTCMonth() + 1, day: wall.getUTCDate() };
-};
-
-// ─── Date dell'API ───────────────────────────────────────────────────────────
-
-const ISO_ZONED_RE =
-  /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,]\d+)?)?\s*(Z|[+-]\d{2}(?::?\d{2})?)$/i;
-const ISO_LOCAL_RE = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,]\d+)?)?$/;
-const ISO_DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const IT_DATE_RE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?:[ T,]+(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?)?$/;
-const CLOCK_RE = /^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?$/;
-
-const normalizeOffset = (offset: string): string => {
-  if (/^z$/i.test(offset)) return 'Z';
-  const m = offset.match(/^([+-])(\d{2}):?(\d{2})?$/);
-  return m ? `${m[1]}${m[2]}:${m[3] ?? '00'}` : offset;
-};
-
-/**
- * Interpreta una data dell'API: ISO con fuso, ISO senza fuso (ora di Roma),
- * epoch in secondi o millisecondi, «18/06/2027 18:00», un oggetto con fuso
- * (`{ dateTime, timeZone }` o il DateTime di PHP `{ date, timezone }`), oppure
- * solo «18:00» quando il giorno arriva da un altro campo.
- */
-export const parseApiDate = (
-  value: unknown,
-  day: DayParts | null = null,
-  timeZone: string = SCHEDULE_TIMEZONE,
-): Date | null => {
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    if (value > 1e12) return new Date(value);
-    if (value > 1e9) return new Date(value * 1000);
-    return null;
-  }
-  if (isRecord(value)) {
-    const inner = value.dateTime ?? value.date_time ?? value.datetime ?? value.date;
-    if (typeof inner !== 'string' && typeof inner !== 'number') return null;
-    return parseApiDate(inner, day, resolveZone(value.timeZone ?? value.timezone ?? value.time_zone ?? timeZone));
-  }
-  if (typeof value !== 'string') return null;
-
-  const text = value.trim();
-  let m = text.match(ISO_ZONED_RE);
-  if (m) {
-    const date = new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6] ?? '00'}${normalizeOffset(m[7])}`);
-    return Number.isNaN(date.getTime()) ? null : date;
-  }
-  m = text.match(ISO_LOCAL_RE);
-  if (m) return zonedTimeToUtc(+m[1], +m[2], +m[3], +m[4], +m[5], +(m[6] ?? 0), timeZone);
-  m = text.match(IT_DATE_RE);
-  if (m && m[4] !== undefined) return zonedTimeToUtc(+m[3], +m[2], +m[1], +m[4], +m[5], 0, timeZone);
-  m = text.match(CLOCK_RE);
-  if (m && day) return zonedTimeToUtc(day.year, day.month, day.day, +m[1], +m[2], +(m[3] ?? 0), timeZone);
-  return null;
-};
-
-/** Giorno di calendario da un valore "solo data" («2027-06-18», «18/06/2027»). */
-const parseDayOnly = (value: unknown): DayParts | null => {
-  if (typeof value !== 'string') return null;
-  const text = value.trim();
-  let m = text.match(ISO_DAY_RE);
-  if (m) return { year: +m[1], month: +m[2], day: +m[3] };
-  m = text.match(IT_DATE_RE);
-  if (m && m[4] === undefined) return { year: +m[3], month: +m[2], day: +m[1] };
-  return null;
-};
-
-// ─── Sessioni dall'API ───────────────────────────────────────────────────────
-// Il formato della risposta non è documentato: i campi si cercano per nome tra
-// le varianti più comuni. Se cambia, basta aggiornare questi elenchi.
-
-const ID_KEYS = ['id', '_id', 'uuid', 'session_id', 'sessionId', 'class_session_id', 'classSessionId'];
-const START_KEYS = [
-  'start', 'start_date', 'startDate', 'start_at', 'startAt', 'starts_at', 'startsAt', 'start_datetime',
-  'startDateTime', 'start_time', 'startTime', 'date_start', 'dateStart', 'begin', 'begin_at', 'beginAt',
-  'begins_at', 'from', 'scheduled_at', 'scheduledAt', 'scheduled_start', 'scheduledStart', 'data_inizio',
-  'inizio', 'ora_inizio',
-];
-const END_KEYS = [
-  'end', 'end_date', 'endDate', 'end_at', 'endAt', 'ends_at', 'endsAt', 'end_datetime', 'endDateTime',
-  'end_time', 'endTime', 'date_end', 'dateEnd', 'finish', 'finish_at', 'finishAt', 'to', 'scheduled_end',
-  'scheduledEnd', 'data_fine', 'fine', 'ora_fine',
-];
-const DAY_KEYS = ['date', 'day', 'session_date', 'sessionDate', 'giorno'];
-const DURATION_KEYS = ['duration', 'duration_minutes', 'durationMinutes', 'durata'];
-const ZONE_KEYS = ['timezone', 'time_zone', 'timeZone', 'tz'];
-const NAME_KEYS = ['name', 'title', 'label', 'nome', 'titolo', 'denominazione', 'description', 'descrizione'];
-const COURSE_TEXT_KEYS = [
-  'course_name', 'courseName', 'course_title', 'courseTitle', 'teaching_name', 'teachingName', 'subject_name',
-  'subjectName', 'class_name', 'className', 'insegnamento', 'materia', 'corso',
-];
-const COURSE_OBJECT_KEYS = [
-  'course', 'corso', 'teaching', 'insegnamento', 'subject', 'materia', 'class', 'classroom', 'class_room',
-  'virtual_class', 'virtualClass',
-];
-/** Contenitori che rimandano al corso: se lo citano, vince il nome del corso. */
-const CLASS_KEYS = new Set(['class', 'classroom', 'class_room', 'virtual_class', 'virtualClass']);
-const TITLE_KEYS = ['title', 'name', 'topic', 'titolo', 'nome', 'label', 'subject', 'argomento', 'description', 'descrizione'];
-const TEACHER_KEYS = [
-  'teacher', 'teachers', 'professor', 'professors', 'docente', 'docenti', 'lecturer', 'lecturers', 'speaker',
-  'tutor', 'host',
-];
-const NOT_TIMES = new Set([...COURSE_OBJECT_KEYS, ...TEACHER_KEYS]);
-
-const MAX_TEXT = 300;
-const MAX_TITLE = 200;
-const MAX_DURATION_MS = 16 * 3600_000;
-const LIST_KEYS = ['data', 'items', 'results', 'sessions', 'rows', 'records', 'list', 'content', 'docs', 'elements', 'payload', 'result'];
-
-const asText = (value: unknown): string =>
-  typeof value === 'string' && value.trim() !== '' && value.length <= MAX_TEXT ? clean(value) : '';
-
-const firstText = (obj: Json, keys: readonly string[]): string => {
-  for (const key of keys) {
-    const value = asText(obj[key]);
-    if (value) return value;
-  }
-  return '';
-};
-
-const firstValue = (obj: Json, keys: readonly string[]): unknown => {
-  for (const key of keys) {
-    const value = obj[key];
-    if (value !== undefined && value !== null && value !== '') return value;
-  }
-  return undefined;
-};
-
-const nameOf = (value: unknown): string =>
-  typeof value === 'string' ? asText(value) : isRecord(value) ? firstText(value, NAME_KEYS) : '';
-
-const courseOf = (item: Json): string => {
-  const direct = firstText(item, COURSE_TEXT_KEYS);
-  if (direct) return direct;
-  for (const key of COURSE_OBJECT_KEYS) {
-    const value = item[key];
-    if (isRecord(value)) {
-      const nested = CLASS_KEYS.has(key)
-        ? nameOf(value.course) || nameOf(value.teaching) || nameOf(value.insegnamento) || firstText(value, COURSE_TEXT_KEYS)
-        : '';
-      const own = nested || nameOf(value);
-      if (own) return own;
-    } else if (key !== 'subject') {
-      // "subject" come stringa è più spesso l'argomento che il corso.
-      const own = asText(value);
-      if (own) return own;
-    }
-  }
-  return '';
-};
-
-const titleOf = (item: Json, course: string): string => {
-  const courseKey = plain(course);
-  for (const key of TITLE_KEYS) {
-    const value = asText(item[key]);
-    if (value && value.length <= MAX_TITLE && plain(value) !== courseKey) return value;
-  }
-  return '';
-};
-
-const personOf = (value: unknown): string => {
-  if (typeof value === 'string') return asText(value);
-  if (!isRecord(value)) return '';
-  const full = firstText(value, ['full_name', 'fullName', 'fullname', 'display_name', 'displayName', 'name']);
-  if (full) return full;
-  const first = firstText(value, ['first_name', 'firstName', 'firstname', 'given_name', 'givenName', 'nome']);
-  const last = firstText(value, ['last_name', 'lastName', 'lastname', 'surname', 'family_name', 'familyName', 'cognome']);
-  return clean(`${first} ${last}`);
-};
-
-const teacherOf = (item: Json): string | null => {
-  for (const key of TEACHER_KEYS) {
-    const value = item[key];
-    const names = (Array.isArray(value) ? value : [value]).map(personOf).filter(Boolean);
-    if (names.length > 0) return [...new Set(names)].join(', ');
-  }
-  return null;
-};
-
-/** Giorno da un campo "solo data", per gli orari che arrivano a parte (start_date + start_time). */
-const dayFrom = (obj: Json, keys: readonly string[]): DayParts | null => {
-  for (const key of keys) {
-    const day = parseDayOnly(obj[key]);
-    if (day) return day;
-  }
-  return null;
-};
-
-const timesIn = (obj: Json, zone: string): { start: Date; end: Date } | null => {
-  const day = dayFrom(obj, DAY_KEYS) ?? dayFrom(obj, START_KEYS);
-  let start: Date | null = null;
-  for (const key of [...START_KEYS, ...DAY_KEYS]) {
-    start = parseApiDate(obj[key], day, zone);
-    if (start) break;
-  }
-  if (!start) return null;
-
-  const endDay = dayFrom(obj, END_KEYS) ?? day ?? dayInZone(start, zone);
-  let end: Date | null = null;
-  for (const key of END_KEYS) {
-    end = parseApiDate(obj[key], endDay, zone);
-    if (end) break;
-  }
-  if (!end) {
-    const amount = Number(firstValue(obj, DURATION_KEYS));
-    // Oltre un giorno in minuti non ha senso: allora sono secondi.
-    if (Number.isFinite(amount) && amount > 0) end = new Date(start.getTime() + amount * (amount > 1440 ? 1000 : 60000));
-  }
-  return end ? { start, end } : null;
-};
-
-/** Inizio e fine nell'elemento o in un suo sotto-oggetto ({ slot: { start, end } }). */
-const timesOf = (item: Json): { start: Date; end: Date } | null => {
-  const zone = resolveZone(firstValue(item, ZONE_KEYS));
-  const direct = timesIn(item, zone);
-  if (direct) return direct;
-  for (const [key, value] of Object.entries(item)) {
-    if (!isRecord(value) || NOT_TIMES.has(key)) continue;
-    const nested = timesIn(value, resolveZone(firstValue(value, ZONE_KEYS) ?? firstValue(item, ZONE_KEYS)));
-    if (nested) return nested;
-  }
-  return null;
-};
 
 export const sortSessions = (sessions: readonly ScheduledSession[]): ScheduledSession[] =>
   [...sessions].sort(
     (a, b) => a.start.localeCompare(b.start) || a.course.localeCompare(b.course, 'it') || a.title.localeCompare(b.title, 'it'),
   );
-
-export const dedupeSessions = (sessions: readonly ScheduledSession[]): ScheduledSession[] => {
-  const byKey = new Map<string, ScheduledSession>();
-  for (const session of sessions) if (!byKey.has(session.key)) byKey.set(session.key, session);
-  return [...byKey.values()];
-};
-
-/**
- * Elenco delle sessioni in una pagina dell'API: array diretto oppure dentro
- * data/items/results… Restituisce null se la risposta non contiene alcun elenco
- * (formato cambiato o messaggio d'errore), da non confondere con un elenco vuoto.
- */
-export const extractItems = (json: unknown, depth = 0): Json[] | null => {
-  if (Array.isArray(json)) return json.filter(isRecord);
-  if (!isRecord(json) || depth > 3) return null;
-  for (const key of LIST_KEYS) {
-    const value = json[key];
-    if (Array.isArray(value)) return value.filter(isRecord);
-    if (isRecord(value)) {
-      const inner = extractItems(value, depth + 1);
-      if (inner) return inner;
-    }
-  }
-  for (const value of Object.values(json)) {
-    if (Array.isArray(value) && value.some(isRecord)) return value.filter(isRecord);
-  }
-  return null;
-};
-
-/** Identità di un elemento grezzo, per accorgersi se l'API ripete la stessa pagina. */
-export const rawIdentity = (item: Json): string => {
-  const id = firstValue(item, ID_KEYS);
-  if (typeof id === 'string' || typeof id === 'number') return `id:${id}`;
-  try {
-    return `json:${hashString(JSON.stringify(item))}`;
-  } catch {
-    return `json:${Object.keys(item).join(',')}`;
-  }
-};
-
-/** Struttura di un elemento, solo nomi dei campi (mai i valori): diagnostica un formato nuovo. */
-export const describeShape = (item: Json, depth = 0): string[] =>
-  Object.entries(item)
-    .slice(0, 30)
-    .map(([key, value]) =>
-      isRecord(value) && depth < 1
-        ? `${key}{${describeShape(value, depth + 1).join(',')}}`
-        : Array.isArray(value)
-          ? `${key}[]`
-          : key,
-    );
-
-export const mapApiSession = (item: Json): ScheduledSession | null => {
-  const times = timesOf(item);
-  if (!times) return null;
-  const duration = times.end.getTime() - times.start.getTime();
-  const year = times.start.getUTCFullYear();
-  if (!(duration > 0 && duration <= MAX_DURATION_MS) || year < 2000 || year > 2100) return null;
-
-  const course = courseOf(item);
-  const title = titleOf(item, course);
-  if (!course && !title) return null;
-
-  const rawId = firstValue(item, ID_KEYS);
-  const apiId = typeof rawId === 'string' || typeof rawId === 'number' ? String(rawId).trim() : '';
-  const start = times.start.toISOString();
-  return {
-    key: apiId ? `api-${apiId}` : `api-${hashString(contentKey(course, title, start))}`,
-    apiId: apiId || null,
-    course,
-    title,
-    start,
-    end: times.end.toISOString(),
-    teacher: teacherOf(item),
-  };
-};
-
-export interface MappedSessions {
-  sessions: ScheduledSession[];
-  skipped: number;
-  /** Struttura del primo elemento, per i messaggi d'errore. */
-  shape: string[];
-}
-
-export const mapApiSessions = (items: readonly Json[]): MappedSessions => {
-  const sessions: ScheduledSession[] = [];
-  let skipped = 0;
-  for (const item of items) {
-    const session = mapApiSession(item);
-    if (session) sessions.push(session);
-    else skipped += 1;
-  }
-  return { sessions: sortSessions(dedupeSessions(sessions)), skipped, shape: items[0] ? describeShape(items[0]) : [] };
-};
 
 // ─── Righe della pagina «Lezioni programmate» ────────────────────────────────
 
@@ -515,24 +122,92 @@ export const parseScheduleTokens = (
   if (end <= start) end.setDate(end.getDate() + 1);
 
   const rest = tokens.slice(endClock.index + 1).filter((token) => !PURE_TIME_RE.test(token));
-  const hint = clean(titleHint);
   const course = rest[0] ?? '';
-  const title = hint || rest[1] || '';
+  const title = clean(titleHint) || rest[1] || '';
   if (!course && !title) return null;
   return { course, title, start, end };
 };
 
-export const sessionFromRow = (row: ParsedScheduleRow): ScheduledSession => {
-  const start = row.start.toISOString();
-  return {
-    key: `page-${hashString(contentKey(row.course, row.title, start))}`,
-    apiId: null,
-    course: row.course,
-    title: row.title,
-    start,
-    end: row.end.toISOString(),
-    teacher: null,
-  };
+// ─── Lezioni dall'API dell'LMS ───────────────────────────────────────────────
+// GET …/student/class/sessions?status=scheduled&offset=N risponde con
+// { data: { data: [lezioni], limit, offset, total_records }, code }, dove
+// total_records è il numero di lezioni della pagina, non il totale. Ogni lezione
+// ha id, name_class, start_class / end_class (ISO in UTC) e courses: [{ code, title }].
+
+type Json = Record<string, unknown>;
+
+const isRecord = (value: unknown): value is Json =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Durata oltre la quale una lezione è sicuramente un dato sbagliato. */
+const MAX_LESSON_MS = 16 * 3600_000;
+
+export interface ApiPage {
+  items: Json[];
+  /** Lezioni per pagina dichiarate dall'API (`data.limit`), se presenti. */
+  limit: number | null;
+}
+
+/** Le lezioni di una pagina dell'API; null se la risposta non ha il formato atteso. */
+export const readApiPage = (json: unknown): ApiPage | null => {
+  const outer = isRecord(json) ? json.data : undefined;
+  const list = isRecord(outer) && Array.isArray(outer.data) ? outer.data : Array.isArray(outer) ? outer : null;
+  if (!list) return null;
+  const limit = isRecord(outer) && typeof outer.limit === 'number' && outer.limit > 0 ? outer.limit : null;
+  return { items: list.filter(isRecord), limit };
+};
+
+/** Identità di una lezione dell'API, per accorgersi se una pagina si ripete. */
+export const apiItemId = (item: Json): string =>
+  typeof item.id === 'number' || typeof item.id === 'string' ? `id:${item.id}` : `json:${hashString(JSON.stringify(item))}`;
+
+/** Una lezione dell'API nello stesso formato delle righe lette dalla pagina. */
+export const rowFromApi = (item: Json): ParsedScheduleRow | null => {
+  const start = typeof item.start_class === 'string' ? new Date(item.start_class) : null;
+  const end = typeof item.end_class === 'string' ? new Date(item.end_class) : null;
+  if (!start || !end || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
+  const duration = end.getTime() - start.getTime();
+  if (duration <= 0 || duration > MAX_LESSON_MS) return null;
+
+  const courses = Array.isArray(item.courses) ? item.courses : [];
+  const titles = courses.map((c) => (isRecord(c) && typeof c.title === 'string' ? clean(c.title) : '')).filter(Boolean);
+  // Di norma un solo corso; una lezione condivisa li riporta tutti.
+  const course = [...new Set(titles)].join(' / ');
+  const title = typeof item.name_class === 'string' ? clean(item.name_class) : '';
+  if (!course && !title) return null;
+  return { course, title, start, end };
+};
+
+/**
+ * Lezioni con una chiave stabile, sia che arrivino dall'API sia dalla pagina.
+ * Corso + titolo identificano la lezione anche quando l'ateneo ne sposta
+ * l'orario («DS11» resta «DS11»), così l'agenda può segnalare «orario
+ * cambiato»; se un titolo si ripete nello stesso corso, nella chiave entra anche
+ * l'inizio. Le lezioni ripetute vengono unite.
+ */
+export const sessionsFromRows = (rows: readonly ParsedScheduleRow[]): ScheduledSession[] => {
+  const unique = new Map<string, ParsedScheduleRow>();
+  for (const row of rows) {
+    const id = contentKey(row.course, row.title, row.start.toISOString());
+    if (!unique.has(id)) unique.set(id, row);
+  }
+
+  const identity = (row: ParsedScheduleRow) => `${plain(row.course)}|${plain(row.title)}`;
+  const occurrences = new Map<string, number>();
+  for (const row of unique.values()) occurrences.set(identity(row), (occurrences.get(identity(row)) ?? 0) + 1);
+
+  const sessions = [...unique.values()].map((row): ScheduledSession => {
+    const start = row.start.toISOString();
+    const stable = row.title !== '' && occurrences.get(identity(row)) === 1;
+    return {
+      key: `page-${hashString(stable ? identity(row) : contentKey(row.course, row.title, start))}`,
+      course: row.course,
+      title: row.title,
+      start,
+      end: row.end.toISOString(),
+    };
+  });
+  return sortSessions(sessions);
 };
 
 // ─── Filtri e raggruppamenti ─────────────────────────────────────────────────
@@ -614,8 +289,9 @@ export const sessionDescription = (session: ScheduledSession, link: string): str
   [
     session.course && `Corso: ${session.course}`,
     session.title && `Lezione: ${session.title}`,
-    session.teacher && `Docente: ${session.teacher}`,
     `Accedi alla lezione: ${link}`,
+    // Il test di fine lezione vale i punti premiali: va ricordato proprio lì.
+    'A fine lezione non saltare il test: vale punti premiali sul voto d’esame.',
   ]
     .filter(Boolean)
     .join('\n');
@@ -699,9 +375,9 @@ export interface PreparedEvent {
 }
 
 /**
- * Registra un'esportazione. Riusa l'UID già assegnato alla lezione (anche se era
- * stata letta da un'altra fonte) e aumenta SEQUENCE quando orario o titolo sono
- * cambiati: così il calendario riconosce l'evento invece di duplicarlo.
+ * Registra un'esportazione. Riusa l'UID già assegnato alla lezione e aumenta
+ * SEQUENCE quando orario o titolo sono cambiati: così il calendario riconosce
+ * l'evento e lo aggiorna invece di duplicarlo.
  */
 export const prepareExport = (
   sessions: readonly ScheduledSession[],

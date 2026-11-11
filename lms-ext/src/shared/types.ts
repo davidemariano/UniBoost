@@ -126,12 +126,10 @@ export interface ChatMessage {
 
 // ─── Agenda della didattica sincrona ─────────────────────────────────────────
 
-/** Lezione live programmata, in forma serializzabile. */
+/** Lezione live programmata, letta dalla pagina «Lezioni programmate». */
 export interface ScheduledSession {
-  /** Chiave stabile: `api-<id>` se arriva dall'API, `page-<impronta>` se letta dalla pagina. */
+  /** Chiave stabile, ricavata da corso e titolo (vedi `sessionsFromRows`). */
   key: string;
-  /** Id della sessione sull'API dell'ateneo (null se letta dalla pagina). */
-  apiId: string | null;
   /** Insegnamento, es. "Sicurezza delle reti e Cyber Security". */
   course: string;
   /** Titolo della lezione, es. "DS11". */
@@ -139,16 +137,12 @@ export interface ScheduledSession {
   /** Inizio e fine in ISO 8601, sempre in UTC. */
   start: string;
   end: string;
-  teacher: string | null;
 }
-
-export type ScheduleSource = 'api' | 'page';
 
 export interface ScheduleFetch {
   sessions: ScheduledSession[];
-  source: ScheduleSource;
   fetchedAt: number;
-  /** Elementi ricevuti ma scartati perché senza date valide. */
+  /** Righe della pagina che non è stato possibile interpretare. */
   skipped: number;
 }
 

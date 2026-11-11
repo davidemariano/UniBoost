@@ -63,41 +63,56 @@ Niente parte da solo: si filtra per corso (anche più di uno) e per periodo, si
 selezionano le lezioni una a una oppure in blocco («Tutte», «Solo nuove») e il
 file si scarica solo con il pulsante.
 
-1. **API, dalla pagina stessa.** `src/content/agenda.ts` chiama
-   `lms-api.prod.mercatorum.multiversity.click/student/class/sessions?status=scheduled`
-   con `offset` a passi di 10, finché una pagina non torna incompleta, vuota o
-   ripetuta (tetto: 60 pagine). La richiesta parte dal content script, quindi con
-   l'origine dell'LMS: lo stesso CORS della SPA, nessun nuovo permesso nel manifest.
+1. **API, dalla pagina stessa.** Il pulsante «Recupera lezioni sincrone
+   programmate» fa chiamare al content script (`src/content/agenda.ts`)
+   `lms-api.prod.mercatorum.multiversity.click/student/class/sessions?status=scheduled`,
+   con `offset` a passi di 10. La risposta è
+   `{ data: { data: [...], limit, offset, total_records }, code }`, dove
+   `total_records` conta le lezioni della pagina, non il totale: ci si ferma alla
+   prima pagina con meno di `limit` lezioni (o vuota, o ripetuta; tetto 60
+   pagine). Di ogni lezione servono `name_class`, `start_class` / `end_class` (ISO
+   in UTC) e `courses[].title` (`rowFromApi` in `src/shared/agenda.ts`). La
+   richiesta parte con l'origine dell'LMS, quindi con lo stesso CORS della SPA e
+   senza nuovi permessi nel manifest.
 2. **Token.** L'API vuole l'`Authorization: Bearer …` della SPA.
    `src/content/auth.ts` cerca i JWT ancora validi in localStorage, sessionStorage,
-   cookie e, solo se serve, IndexedDB, senza dipendere dal nome della chiave; prova
-   i candidati in ordine e tiene il primo che l'API accetta. Il token non viene
-   salvato né registrato.
-3. **Formato.** La risposta non è documentata: `mapApiSessions`
-   (`src/shared/agenda.ts`) cerca i campi per nome tra le varianti più comuni
-   (`start_date`, `starts_at`, `date` + `start_time`, `class.course.name`…). Le
-   date senza fuso valgono come ora di Roma. A ogni scaricamento la console stampa
-   la struttura delle sessioni (solo i nomi dei campi, mai i valori): se
-   l'ateneo cambia formato basta aggiornare gli elenchi di chiavi.
-4. **Ripiego.** Se l'API non risponde, la vista lo dice e propone «Riprova» oppure
-   «Leggi dalla pagina»: la scheda va su `/class?caller=scheduled`, l'elenco viene
-   fatto scorrere finché per due giri non arrivano righe nuove, e ogni riga si
-   interpreta dai testi (giorno, mese, anno, «Inizio», «Fine», corso, titolo),
-   agganciandosi alle etichette e non alle classi Tailwind. La lettura ricarica la
-   scheda: la scansione delle pillole del corso va ripetuta.
-5. **File .ics** (`src/shared/ics.ts`, RFC 5545): CRLF, righe ripiegate a 75 byte
+   cookie e, solo se serve, IndexedDB, senza dipendere dal nome della chiave;
+   scarta quelli scaduti e i refresh token, prova i candidati in ordine e tiene il
+   primo che l'API accetta. Il token non viene salvato né registrato.
+3. **Ripiego automatico.** Se l'API non risponde, il panel lo segnala e porta la
+   scheda su `/class?caller=scheduled`: l'elenco viene fatto scorrere finché per
+   due giri non arrivano righe nuove e ogni riga si interpreta dai testi (giorno,
+   mese, anno, «Inizio», «Fine», corso, titolo), agganciandosi alle etichette e non
+   alle classi Tailwind (`src/content/dom.ts`). Lo stato vive in `useAgenda`,
+   nella shell, perché la pagina si ricarica e il panel smonta per un momento le
+   viste. Dopo la lettura si può tornare alla pagina di prima; la scansione delle
+   pillole del corso va ripetuta.
+   Per entrambe le fonti la chiave è corso + titolo, così una lezione resta la
+   stessa anche se l'ateneo ne sposta l'orario («DS11» resta «DS11»); se un titolo
+   si ripete nello stesso corso entra nella chiave anche l'inizio
+   (`sessionsFromRows`).
+4. **File .ics** (`src/shared/ics.ts`, RFC 5545): CRLF, righe ripiegate a 75 byte
    senza spezzare i caratteri multibyte, orari in UTC. Titolo «Corso – Lezione»,
-   link `lms.mercatorum.multiversity.click/class` in luogo, URL e descrizione,
-   promemoria 1 giorno e 1 ora prima (modificabili). Google Calendar di norma
-   ignora i promemoria dei file importati: la vista lo ricorda dopo il download.
-6. **Già esportate.** `uniboostAgendaExports` ricorda UID e orari di ogni lezione
-   esportata. L'UID resta lo stesso anche se la lezione arriva da un'altra fonte
-   (API o pagina), e `SEQUENCE` cresce quando cambiano orario o titolo; la vista
-   segnala «esportata» e «orario cambiato», e «Solo nuove» seleziona le lezioni da
-   esportare.
+   link `lms.mercatorum.multiversity.click/class` in luogo, URL e descrizione (con
+   il promemoria del test di fine lezione), promemoria 1 giorno e 1 ora prima
+   (modificabili). Google Calendar di norma ignora i promemoria dei file
+   importati: la vista lo ricorda dopo il download, con i link per crearne uno
+   dedicato e per l'importazione.
+5. **Già esportate.** `uniboostAgendaExports` ricorda UID e orari di ogni lezione
+   esportata: la vista segnala «esportata» e «orario cambiato», «Solo nuove»
+   seleziona le lezioni da esportare e, riesportando, l'UID resta lo stesso mentre
+   `SEQUENCE` cresce, così il calendario aggiorna l'evento invece di duplicarlo.
 
 Il pulsante con il calendario su ogni riga apre l'evento già compilato su Google
 Calendar (`calendar/render?action=TEMPLATE`), senza file né accesso all'account.
+
+Il riquadro «Perché seguire le lezioni live» (richiudibile, la scelta resta
+salvata) spiega formazione, confronto con i docenti e punti premiali: fino a 2
+per insegnamento, 1 dalle web conference (0,5 per ogni test di fine lezione
+superato con almeno 4 risposte su 5) e 1 dall'elaborato. Le regole vengono dai
+programmi degli insegnamenti su unimercatorum.it (modello didattico 2025-2026) e
+dalle comunicazioni d'ateneo del 2026: se cambiano, il testo sta tutto in
+`SyncLessonsInfo` (`src/panel/views/AgendaView.tsx`).
 
 ## Tutor Ambra
 

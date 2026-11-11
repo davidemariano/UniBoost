@@ -96,7 +96,7 @@ const MOCK_COURSES = [
   'Economia e gestione delle imprese digitali e dei servizi innovativi per la pubblica amministrazione',
 ];
 
-export const mockSchedule = (source: ScheduleFetch['source'] = 'api'): ScheduleFetch => {
+export const mockSchedule = (): ScheduleFetch => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const sessions: ScheduledSession[] = Array.from({ length: 16 }, (_, i) => {
@@ -107,14 +107,12 @@ export const mockSchedule = (source: ScheduleFetch['source'] = 'api'): ScheduleF
     const end = new Date(start);
     end.setMinutes(start.getMinutes() + (courseIndex === 2 ? 120 : 60));
     return {
-      key: `${source}-mock-${i}`,
-      apiId: source === 'api' ? `mock-${i}` : null,
+      key: `page-mock-${i}`,
       course: MOCK_COURSES[courseIndex],
       title: `DS${String(Math.floor(i / MOCK_COURSES.length) + 10).padStart(2, '0')}`,
       start: start.toISOString(),
       end: end.toISOString(),
-      teacher: courseIndex === 1 ? 'Prof.ssa Maria Rossi' : null,
     };
   });
-  return { sessions, source, fetchedAt: Date.now() - 5 * 60_000, skipped: 0 };
+  return { sessions, fetchedAt: Date.now() - 5 * 60_000, skipped: 0 };
 };

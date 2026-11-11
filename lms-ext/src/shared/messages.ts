@@ -58,9 +58,9 @@ export type PanelCommand =
   | { type: 'OPEN_TEST'; lessonId: number }
   /** Testo dei sottotitoli già memorizzati per le pillole indicate. */
   | { type: 'GET_TRANSCRIPTS'; lessonIds: number[] }
-  /** Scarica dall'API dell'ateneo tutte le lezioni live programmate. */
+  /** Scarica dall'API dell'LMS tutte le lezioni live programmate. */
   | { type: 'FETCH_SCHEDULE' }
-  /** Ripiego: scorre la pagina «Lezioni programmate» e ne legge l'elenco. */
+  /** Ripiego: scorre la pagina «Lezioni programmate» fino in fondo e ne legge le lezioni. */
   | { type: 'READ_SCHEDULE_PAGE' };
 
 export type CommandResult =

@@ -1,20 +1,26 @@
 // ─── Agenda della didattica sincrona ─────────────────────────────────────────
-// Le lezioni live programmate, con filtri per corso e per periodo, selezione
-// singola o in blocco ed esportazione in un file .ics. Niente parte da solo:
-// il file si scarica soltanto con il pulsante.
+// Le lezioni live programmate (dall'API dell'LMS o, se non risponde, dalla
+// pagina «Lezioni programmate»), con filtri per corso e per periodo, selezione
+// singola o in blocco ed esportazione in un file .ics. Niente parte da solo: il
+// file si scarica solo con il pulsante.
 
 import { useEffect, useMemo, useRef } from 'react';
 import {
+  Award,
+  BookOpen,
   CalendarCheck,
   CalendarDays,
   CalendarPlus,
+  CalendarSync,
+  ChevronDown,
+  ChevronUp,
   CircleCheck,
   Download,
   FolderOpen,
+  GraduationCap,
   ListChecks,
-  RefreshCw,
+  MessagesSquare,
   RotateCcw,
-  ScrollText,
   TriangleAlert,
   Undo2,
   X,
@@ -35,7 +41,7 @@ import {
 import { googleCalendarTemplateUrl } from '../../shared/ics';
 import { LMS_CLASS_URL } from '../../shared/messages';
 import type { ScheduledSession } from '../../shared/types';
-import type { Agenda, AgendaDownload, AgendaError } from '../hooks/useAgenda';
+import type { Agenda, AgendaDownload } from '../hooks/useAgenda';
 import { Badge, Card, EmptyState, Spinner } from '../components/ui';
 
 const GOOGLE_IMPORT_URL = 'https://calendar.google.com/calendar/r/settings/export';
@@ -67,6 +73,81 @@ const presetRange = (id: PresetId): { from: string; to: string } => {
   if (id === 'all') return { from: '', to: '' };
   return { from: toDayInput(today), to: '' };
 };
+
+/**
+ * Perché seguire le lezioni sincrone. Regole sui punti premiali tratte dai
+ * programmi degli insegnamenti pubblicati su unimercatorum.it (modello
+ * didattico 2025-2026) e dalle comunicazioni d'ateneo del 2026: se cambiano,
+ * si aggiorna solo questo testo.
+ */
+const SyncLessonsInfo = ({ open, onToggle }: { open: boolean; onToggle: () => void }) => (
+  <section className="card border-play/30 bg-play-soft">
+    <button
+      type="button"
+      className="flex w-full cursor-pointer items-center gap-2 text-left"
+      aria-expanded={open}
+      onClick={onToggle}
+    >
+      <GraduationCap size={15} className="flex-shrink-0 text-play" aria-hidden />
+      <span className="flex-1">
+        <span className="block text-[12.5px] font-bold text-ink">Perché seguire le lezioni live</span>
+        {!open && <span className="block text-[11px] text-ink-soft">Fino a 2 punti in più all'esame, e non solo.</span>}
+      </span>
+      {open ? <ChevronUp size={14} className="text-ink-faint" /> : <ChevronDown size={14} className="text-ink-faint" />}
+    </button>
+
+    {open && (
+      <div className="mt-2.5 flex flex-col gap-2.5 text-[11.5px] leading-snug text-ink-soft">
+        <p className="flex gap-2">
+          <BookOpen size={13} className="mt-[1px] flex-shrink-0 text-play" aria-hidden />
+          <span>
+            <strong className="text-ink">Una formazione più completa.</strong> Le lezioni sincrone servono per ciò che
+            una videolezione registrata non può dare: attività pratiche, laboratori e seminari in cui conta il
+            confronto diretto.
+          </span>
+        </p>
+        <p className="flex gap-2">
+          <MessagesSquare size={13} className="mt-[1px] flex-shrink-0 text-play" aria-hidden />
+          <span>
+            <strong className="text-ink">Il confronto con i docenti.</strong> In diretta puoi fare domande e chiarire i
+            dubbi sul momento. È l'ateneo stesso a consigliare di partecipare.
+          </span>
+        </p>
+        <p className="flex gap-2">
+          <Award size={13} className="mt-[1px] flex-shrink-0 text-play" aria-hidden />
+          <span>
+            <strong className="text-ink">Fino a 2 punti in più all'esame.</strong> L'ateneo somma al voto una
+            premialità massima di 2 punti per insegnamento: 1 dalle lezioni live e 1 dall'elaborato.
+          </span>
+        </p>
+
+        <details className="rounded-xl border border-play/25 bg-surface/60 px-3 py-2">
+          <summary className="cursor-pointer font-semibold text-ink">Come si ottengono i punti</summary>
+          <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-4">
+            <li>
+              Alla fine di ogni lezione si sblocca un test di 5 domande: con almeno 4 risposte corrette ottieni 0,5
+              punti. Con due test superati arrivi al punto pieno.
+            </li>
+            <li>Vale solo la diretta: chi guarda la registrazione non accede al test.</li>
+            <li>Lezione e test vanno fatti almeno un giorno prima dell'esame.</li>
+            <li>
+              I punti valgono fino alla fine dell'anno accademico e non si applicano agli esami già superati.
+            </li>
+            <li>L'elaborato vale l'altro punto, se giudicato sufficiente.</li>
+            <li>
+              I punti si sommano al voto d'esame e, con le regole in vigore dal 2026, contano anche per raggiungere
+              il 18.
+            </li>
+          </ul>
+          <p className="mt-1.5 text-[10.5px] text-ink-faint">
+            Regole tratte dai programmi degli insegnamenti e dalle comunicazioni dell'ateneo (2025-2026): possono
+            cambiare, quindi controlla sempre il programma del tuo corso.
+          </p>
+        </details>
+      </div>
+    )}
+  </section>
+);
 
 const StatusBadge = ({ status }: { status: ExportStatus }) => {
   if (status === 'exported')
@@ -126,7 +207,6 @@ const SessionRow = ({
             <span className="font-mono text-[10.5px] text-ink-faint">
               {clock(session.start)}–{clock(session.end)}
             </span>
-            {session.teacher && <span className="text-[10.5px] text-ink-faint">· {session.teacher}</span>}
             <StatusBadge status={status} />
           </span>
         </span>
@@ -145,50 +225,6 @@ const SessionRow = ({
     </li>
   );
 };
-
-const ErrorCard = ({
-  error,
-  onRetry,
-  onReadPage,
-  onDismiss,
-}: {
-  error: AgendaError;
-  onRetry: () => void;
-  onReadPage: () => void;
-  onDismiss: () => void;
-}) => (
-  <Card className="border-warn/40 bg-warn-soft">
-    <div className="flex items-start gap-2.5">
-      <TriangleAlert size={16} className="mt-0.5 flex-shrink-0 text-warn" />
-      <div className="min-w-0 flex-1">
-        <h3 className="text-[12.5px] font-bold text-ink">
-          {error.source === 'api'
-            ? "La chiamata all'API delle lezioni non è andata a buon fine"
-            : 'Non sono riuscito a leggere la pagina delle lezioni'}
-        </h3>
-        <p className="mt-0.5 text-[11.5px] leading-snug break-words text-ink-soft">Motivo: {error.message}.</p>
-        <p className="mt-1 text-[11.5px] leading-snug text-ink-soft">
-          Puoi riprovare oppure leggere le lezioni direttamente dalla pagina «Lezioni programmate».
-        </p>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          <button type="button" className="btn btn-sm" onClick={onRetry}>
-            <RotateCcw size={12} /> Riprova
-          </button>
-          <button type="button" className="btn btn-sm btn-primary" onClick={onReadPage}>
-            <ScrollText size={12} /> {error.source === 'api' ? 'Leggi dalla pagina' : 'Rileggi la pagina'}
-          </button>
-        </div>
-        <p className="mt-1.5 text-[10.5px] leading-snug text-ink-faint">
-          La lettura apre «Lezioni programmate» in questa scheda e scorre tutto l'elenco: se stavi seguendo un corso,
-          la scansione delle pillole andrà ripetuta.
-        </p>
-      </div>
-      <button type="button" className="btn btn-ghost btn-sm px-1" onClick={onDismiss} aria-label="Chiudi avviso">
-        <X size={12} />
-      </button>
-    </div>
-  </Card>
-);
 
 const ImportHelp = ({
   download,
@@ -262,28 +298,12 @@ const ImportHelp = ({
 };
 
 export const AgendaView = ({ agenda }: { agenda: Agenda }) => {
-  const {
-    schedule,
-    phase,
-    error,
-    filters,
-    setFilters,
-    selected,
-    registry,
-    reminders,
-    download,
-    returnUrl,
-    autoRefresh,
-  } = agenda;
+  const { schedule, phase, error, filters, setFilters, selected, registry, reminders, download, returnUrl } = agenda;
   const sessions = useMemo(() => schedule?.sessions ?? [], [schedule]);
   const busy = phase !== 'idle';
   const helpRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    autoRefresh();
-  }, [autoRefresh]);
-
-  // Dopo il download le istruzioni compaiono in cima: le portiamo in vista.
+  // Dopo il download le istruzioni compaiono in alto: le portiamo in vista.
   useEffect(() => {
     if (download) helpRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [download]);
@@ -314,33 +334,49 @@ export const AgendaView = ({ agenda }: { agenda: Agenda }) => {
 
   return (
     <div className="flex flex-col gap-2.5">
-      <Card
-        title="Didattica sincrona"
-        icon={<CalendarDays size={12} />}
-        action={
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => void agenda.fetchFromApi()}
-            disabled={busy}
-            aria-label="Aggiorna l'elenco"
-            title="Aggiorna l'elenco"
-          >
-            <RefreshCw size={13} className={phase === 'loading' ? 'spin' : undefined} />
-          </button>
-        }
-      >
+      <Card title="Didattica sincrona" icon={<CalendarDays size={12} />}>
         <p className="text-[12px] leading-snug text-ink-soft">
           {schedule ? (
             <>
               <strong className="text-ink">{plural(sessions.length, 'lezione programmata', 'lezioni programmate')}</strong>
               {` · aggiornate ${fetchedLabel(schedule.fetchedAt)}`}
-              {schedule.source === 'page' ? ' (lette dalla pagina)' : ''}
             </>
           ) : (
-            "Le lezioni live dell'ateneo, da portare nel tuo calendario."
+            "Recupera dall'LMS il calendario delle lezioni live e portalo nel tuo calendario."
           )}
         </p>
+
+        {phase === 'loading' && (
+          <p className="mt-2.5 flex items-center gap-2 text-[12px] text-ink-soft">
+            <Spinner /> Recupero le lezioni dall'LMS…
+          </p>
+        )}
+        {phase === 'reading' && (
+          <div className="mt-2.5 flex items-center gap-2">
+            <p className="flex flex-1 items-center gap-2 text-[12px] text-ink-soft">
+              <Spinner /> Scorro la pagina e leggo tutte le lezioni…
+            </p>
+            <button type="button" className="btn btn-sm" onClick={agenda.cancelRead}>
+              Annulla
+            </button>
+          </div>
+        )}
+        {!busy && (
+          <>
+            <button
+              type="button"
+              className="btn btn-primary btn-lg mt-2.5"
+              onClick={() => void agenda.retrieveLessons()}
+            >
+              <CalendarSync size={15} /> Recupera lezioni sincrone programmate
+            </button>
+            <p className="mt-1.5 text-[10.5px] leading-snug text-ink-faint">
+              Le lezioni arrivano direttamente dall'LMS. Solo se non risponde, la scheda apre «Lezioni programmate» e
+              legge l'elenco: se stavi seguendo un corso, la scansione delle pillole andrà ripetuta.
+            </p>
+          </>
+        )}
+
         {returnUrl && !busy && (
           <button type="button" className="btn btn-sm mt-2" onClick={agenda.returnToPrevious}>
             <Undo2 size={12} /> Torna alla pagina di prima
@@ -348,35 +384,30 @@ export const AgendaView = ({ agenda }: { agenda: Agenda }) => {
         )}
       </Card>
 
-      {phase === 'loading' && (
-        <Card>
-          <p className="flex items-center gap-2 text-[12px] text-ink-soft">
-            <Spinner /> Scarico le lezioni programmate…
-          </p>
-        </Card>
-      )}
-
-      {phase === 'reading' && (
-        <Card>
-          <div className="flex items-center justify-between gap-2">
-            <p className="flex items-center gap-2 text-[12px] text-ink-soft">
-              <Spinner /> Scorro la pagina e leggo le lezioni…
-            </p>
-            <button type="button" className="btn btn-sm" onClick={agenda.cancelRead}>
-              Annulla
+      {error && !busy && (
+        <Card className="border-warn/40 bg-warn-soft">
+          <div className="flex items-start gap-2.5">
+            <TriangleAlert size={16} className="mt-0.5 flex-shrink-0 text-warn" />
+            <div className="min-w-0 flex-1">
+              <h3 className="text-[12.5px] font-bold text-ink">Non sono riuscito a recuperare le lezioni programmate</h3>
+              <p className="mt-0.5 text-[11.5px] leading-snug break-words text-ink-soft">Motivo: {error.message}.</p>
+              {error.apiReason && (
+                <p className="mt-0.5 text-[11px] leading-snug break-words text-ink-faint">
+                  Prima non aveva risposto nemmeno l'API: {error.apiReason}.
+                </p>
+              )}
+              <button type="button" className="btn btn-sm mt-2" onClick={() => void agenda.retrieveLessons()}>
+                <RotateCcw size={12} /> Riprova
+              </button>
+            </div>
+            <button type="button" className="btn btn-ghost btn-sm px-1" onClick={agenda.dismissError} aria-label="Chiudi avviso">
+              <X size={12} />
             </button>
           </div>
         </Card>
       )}
 
-      {error && !busy && (
-        <ErrorCard
-          error={error}
-          onRetry={() => void agenda.fetchFromApi()}
-          onReadPage={() => void agenda.readFromPage()}
-          onDismiss={agenda.dismissError}
-        />
-      )}
+      <SyncLessonsInfo open={agenda.infoOpen} onToggle={agenda.toggleInfo} />
 
       {download && (
         <div ref={helpRef} className="scroll-mt-2.5">
@@ -384,27 +415,12 @@ export const AgendaView = ({ agenda }: { agenda: Agenda }) => {
         </div>
       )}
 
-      {!busy && !error && !schedule && (
-        <Card>
-          <EmptyState
-            icon={<CalendarDays size={18} />}
-            title="Agenda vuota"
-            description="Scarica l'elenco delle lezioni live programmate dall'ateneo."
-            action={
-              <button type="button" className="btn btn-primary" onClick={() => void agenda.fetchFromApi()}>
-                <RefreshCw size={14} /> Scarica l'elenco
-              </button>
-            }
-          />
-        </Card>
-      )}
-
       {!busy && schedule && sessions.length === 0 && (
         <Card>
           <EmptyState
             icon={<CalendarDays size={18} />}
             title="Nessuna lezione live programmata"
-            description="Quando l'ateneo ne pubblica di nuove le trovi qui: aggiorna l'elenco con il pulsante in alto."
+            description="Al momento l'ateneo non ha lezioni live in calendario: quando ne pubblica di nuove, recuperale di nuovo."
           />
         </Card>
       )}

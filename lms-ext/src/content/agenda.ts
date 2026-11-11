@@ -1,20 +1,12 @@
 // ─── Agenda della didattica sincrona (content script) ────────────────────────
 // Prima scelta: l'API con cui la SPA riempie «Lezioni programmate», chiamata da
-// dentro la pagina (stessa origine e quindi stesso CORS della SPA) con il token
-// dell'utente. Ripiego: la pagina stessa, fatta scorrere finché non arrivano
-// più righe.
+// dentro la pagina (stessa origine, quindi stesso CORS della SPA) con il token
+// dell'utente: niente navigazione, niente scroll. Ripiego: la pagina
+// /class?caller=scheduled, fatta scorrere finché non arrivano più righe.
 
-import type { ScheduleFetch, ScheduledSession } from '../shared/types';
-import {
-  dedupeSessions,
-  describeShape,
-  extractItems,
-  mapApiSessions,
-  parseScheduleTokens,
-  rawIdentity,
-  sessionFromRow,
-  sortSessions,
-} from '../shared/agenda';
+import type { ScheduleFetch } from '../shared/types';
+import type { ParsedScheduleRow } from '../shared/agenda';
+import { apiItemId, parseScheduleTokens, readApiPage, rowFromApi, sessionsFromRows } from '../shared/agenda';
 import { findBearerTokens } from './auth';
 import {
   countScheduleRows,
@@ -26,18 +18,20 @@ import {
 } from './dom';
 import { cancelRequested, log } from './store';
 
-const SESSIONS_URL = 'https://lms-api.prod.mercatorum.multiversity.click/student/class/sessions';
-/** Tetto di sicurezza: 60 pagine da 10 sono ben oltre un semestre di lezioni. */
-const MAX_PAGES = 60;
-const MAX_TOKEN_ATTEMPTS = 4;
-const REQUEST_TIMEOUT_MS = 15_000;
-const PAUSE_BETWEEN_PAGES_MS = 120;
-
-/** Errore con un messaggio pensato per l'utente (completa «…non è andata a buon fine:»). */
+/** Errore con un messaggio pensato per l'utente (completa «Motivo: …»). */
 export class ScheduleError extends Error {}
 
 /** Legge il flag al momento della chiamata (l'import è un binding vivo). */
 const cancelled = () => cancelRequested;
+
+// ─── API ─────────────────────────────────────────────────────────────────────
+
+const SESSIONS_URL = 'https://lms-api.prod.mercatorum.multiversity.click/student/class/sessions';
+/** Tetto di sicurezza: 60 pagine da 10 sono ben oltre un anno di lezioni. */
+const MAX_PAGES = 60;
+const MAX_TOKEN_ATTEMPTS = 4;
+const REQUEST_TIMEOUT_MS = 15_000;
+const PAUSE_BETWEEN_PAGES_MS = 120;
 
 const requestPage = async (token: string, offset: number): Promise<Response> => {
   const url = new URL(SESSIONS_URL);
@@ -72,68 +66,67 @@ const readJson = async (res: Response): Promise<unknown> => {
 
 export const fetchScheduleFromApi = async (): Promise<ScheduleFetch> => {
   const tokens = (await findBearerTokens()).slice(0, MAX_TOKEN_ATTEMPTS);
-  if (tokens.length === 0) {
-    throw new ScheduleError("non trovo la sessione di accesso all'LMS (prova a ricaricare la pagina)");
-  }
+  if (tokens.length === 0) throw new ScheduleError("non trovo la sessione di accesso all'LMS");
 
   // Il primo token che l'API accetta è quello della SPA.
   let token = '';
-  let firstPage: unknown = null;
+  let firstJson: unknown = null;
   for (const candidate of tokens) {
     const res = await requestPage(candidate, 0);
     if (res.status === 401 || res.status === 403) continue;
     if (!res.ok) throw new ScheduleError(`l'API ha risposto con l'errore ${res.status}`);
     token = candidate;
-    firstPage = await readJson(res);
+    firstJson = await readJson(res);
     break;
   }
-  if (!token) {
-    throw new ScheduleError("l'API ha rifiutato l'accesso (sessione scaduta? ricarica la pagina dell'LMS)");
-  }
+  if (!token) throw new ScheduleError("l'API ha rifiutato l'accesso (sessione scaduta?)");
+
+  const first = readApiPage(firstJson);
+  if (!first) throw new ScheduleError("la risposta dell'API non ha il formato atteso");
 
   const items: Record<string, unknown>[] = [];
   const seen = new Set<string>();
-  const first = extractItems(firstPage);
-  if (!first) {
-    const fields = describeShape(typeof firstPage === 'object' && firstPage !== null ? (firstPage as Record<string, unknown>) : {});
-    throw new ScheduleError(`la risposta dell'API non contiene un elenco di lezioni (campi: ${fields.slice(0, 12).join(', ') || 'nessuno'})`);
-  }
+  const pageSize = first.limit ?? first.items.length;
   let page = first;
-  const pageSize = page.length;
   let offset = 0;
 
   for (let pageNumber = 1; ; pageNumber += 1) {
     let fresh = 0;
-    for (const item of page) {
-      const identity = rawIdentity(item);
-      if (seen.has(identity)) continue;
-      seen.add(identity);
+    for (const item of page.items) {
+      const id = apiItemId(item);
+      if (seen.has(id)) continue;
+      seen.add(id);
       items.push(item);
       fresh += 1;
     }
     // Fine: pagina vuota o incompleta, oppure l'API ripete gli stessi elementi.
-    if (page.length === 0 || page.length < pageSize || fresh === 0) break;
+    if (page.items.length === 0 || page.items.length < pageSize || fresh === 0) break;
     if (pageNumber >= MAX_PAGES) {
       log('warn', `Agenda: mi fermo dopo ${MAX_PAGES} pagine dell'API.`);
       break;
     }
-    offset += page.length;
+    offset += page.items.length;
     await sleep(PAUSE_BETWEEN_PAGES_MS);
     const res = await requestPage(token, offset);
     if (!res.ok) throw new ScheduleError(`l'API ha risposto con l'errore ${res.status} alla pagina ${pageNumber + 1}`);
-    // Una pagina successiva senza elenco chiude la paginazione.
-    page = extractItems(await readJson(res)) ?? [];
+    page = readApiPage(await readJson(res)) ?? { items: [], limit: null };
   }
 
-  const { sessions, skipped, shape } = mapApiSessions(items);
-  // Solo i nomi dei campi, mai i valori: basta per adattare il parser a un formato nuovo.
-  if (shape.length > 0) console.info('[UniBoost] Agenda: struttura delle sessioni →', shape.join(', '));
-  if (items.length > 0 && sessions.length === 0) {
-    throw new ScheduleError(`formato della risposta non riconosciuto (campi: ${shape.slice(0, 12).join(', ')})`);
+  const rows: ParsedScheduleRow[] = [];
+  let skipped = 0;
+  for (const item of items) {
+    const row = rowFromApi(item);
+    if (row) rows.push(row);
+    else skipped += 1;
   }
-  if (skipped > 0) log('warn', `Agenda: ${skipped} lezioni scartate perché senza date valide.`);
+  if (items.length > 0 && rows.length === 0) {
+    throw new ScheduleError("nessuna lezione dell'API ha date valide");
+  }
+
+  const sessions = sessionsFromRows(rows);
+  if (skipped > 0) log('warn', `Agenda: ${skipped} lezioni dell'API scartate perché senza date valide.`);
   log('success', `Agenda: ${sessions.length} lezioni live scaricate dall'API.`);
-  return { sessions, source: 'api', fetchedAt: Date.now(), skipped };
+  return { sessions, fetchedAt: Date.now(), skipped };
 };
 
 // ─── Ripiego: la pagina «Lezioni programmate» ────────────────────────────────
@@ -161,7 +154,7 @@ export const readSchedulePage = async (): Promise<ScheduleFetch> => {
   const appeared = await waitUntil(() => countScheduleRows() > 0, FIRST_ROWS_TIMEOUT_MS);
   if (!appeared) {
     log('warn', 'Agenda: nella pagina non compare nessuna lezione programmata.');
-    return { sessions: [], source: 'page', fetchedAt: Date.now(), skipped: 0 };
+    return { sessions: [], fetchedAt: Date.now(), skipped: 0 };
   }
 
   // Scroll infinito: si scende finché per due giri di fila non arrivano righe nuove.
@@ -178,18 +171,18 @@ export const readSchedulePage = async (): Promise<ScheduleFetch> => {
   }
   scrollScheduleToTop();
 
-  const sessions: ScheduledSession[] = [];
+  const rows: ParsedScheduleRow[] = [];
   let skipped = 0;
   for (const row of findScheduleRows()) {
     const { tokens, title } = readScheduleRow(row);
     const parsed = parseScheduleTokens(tokens, title);
-    if (parsed) sessions.push(sessionFromRow(parsed));
+    if (parsed) rows.push(parsed);
     else skipped += 1;
   }
 
-  const unique = sortSessions(dedupeSessions(sessions));
+  const sessions = sessionsFromRows(rows);
   if (skipped > 0) log('warn', `Agenda: ${skipped} righe della pagina non interpretate.`);
-  if (cancelled()) log('warn', `Agenda: lettura interrotta, tengo le ${unique.length} lezioni lette finora.`);
-  else log('success', `Agenda: ${unique.length} lezioni live lette dalla pagina.`);
-  return { sessions: unique, source: 'page', fetchedAt: Date.now(), skipped };
+  if (cancelled()) log('warn', `Agenda: lettura interrotta, tengo le ${sessions.length} lezioni lette finora.`);
+  else log('success', `Agenda: ${sessions.length} lezioni live lette dalla pagina.`);
+  return { sessions, fetchedAt: Date.now(), skipped };
 };

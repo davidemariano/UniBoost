@@ -90,7 +90,7 @@ export const buildIcs = ({ name, events, now = new Date() }: IcsCalendar): strin
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//UniBoost//Agenda Mercatorum//IT',
+    'PRODID:-//UniBoost//Agenda Multiversity//IT',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     line('X-WR-CALNAME', escapeText(name)),

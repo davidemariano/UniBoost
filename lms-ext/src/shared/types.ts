@@ -122,7 +122,24 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   text: string;
   at: number;
+  /** Modello che ha scritto la risposta (assente nei messaggi precedenti a Gemini Nano). */
+  engine?: TutorEngine;
+  /** Risposta non riuscita (testo d'errore): resta fuori dalla memoria del modello. */
+  failed?: boolean;
 }
+
+// ─── Tutor Ambra: quale modello risponde ─────────────────────────────────────
+
+/** `nano`: Gemini Nano integrato in Chrome, sul dispositivo. `cloud`: il modello
+ *  collegato in Opzioni con la chiave API dello studente (Gemini, OpenAI o Claude). */
+export type TutorEngine = 'nano' | 'cloud';
+
+/** `auto`: il modello cloud quando è collegata una chiave, altrimenti Gemini Nano. */
+export type TutorEngineChoice = 'auto' | TutorEngine;
+
+/** Senza una chiave collegata Ambra usa sempre Gemini Nano. */
+export const resolveTutorEngine = (choice: TutorEngineChoice, cloudConfigured: boolean): TutorEngine =>
+  cloudConfigured && choice !== 'nano' ? 'cloud' : 'nano';
 
 // ─── Agenda della didattica sincrona ─────────────────────────────────────────
 
@@ -152,17 +169,20 @@ export interface Settings {
   autoDismissWarning: boolean;
   /** Allega trascrizione e dispensa alle domande rivolte ad Ambra. */
   useLessonContext: boolean;
+  /** Modello di Ambra; `auto` preferisce il modello cloud quando è collegato. */
+  tutorEngine: TutorEngineChoice;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   filter: 'ALL',
   autoDismissWarning: true,
   useLessonContext: true,
+  tutorEngine: 'auto',
 };
 
 export const emptyState = (): LmsState => ({
   attached: false,
-  platformName: 'Universitas Mercatorum',
+  platformName: 'Gruppo Multiversity',
   courseName: '',
   lessons: [],
   scannedAt: null,

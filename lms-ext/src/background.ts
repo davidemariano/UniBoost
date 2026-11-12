@@ -1,10 +1,10 @@
 // ─── Service worker (MV3) ────────────────────────────────────────────────────
-// Si occupa di: apertura del side panel, stato dell'icona, download,
-// verifica licenza e chiamate a Gemini (la chiave resta qui, non nel panel).
+// Si occupa di: apertura del side panel, stato dell'icona, download e
+// chiamate al modello cloud collegato dallo studente (src/cloud/).
 
-import type { AmbraAsk, AmbraStreamEvent, BackgroundRequest } from './shared/messages';
-import { AMBRA_PORT, CALENDAR_DOWNLOAD_PREFIX, FREE_DOWNLOAD_PREFIX, LMS_URL, isLmsUrl } from './shared/messages';
-import { createSseParser } from './shared/sse';
+import { CloudError, listCloudModels, runCloudTurn } from './cloud';
+import type { AmbraAsk, AmbraStreamEvent, BackgroundRequest, ListModelsResult } from './shared/messages';
+import { AMBRA_PORT, LMS_URL, isLmsUrl } from './shared/messages';
 
 const ICONS_ACTIVE = {
   16: 'public/icons/icon16.png',
@@ -52,27 +52,9 @@ chrome.tabs.onActivated.addListener(({ tabId }) => {
   });
 });
 
-// ─── Tutor Ambra: Interactions API in streaming ──────────────────────────────
-// Lo stato della conversazione resta sui server di Google (`store: true`) e si
-// continua con `previous_interaction_id`: a ogni domanda inviamo solo la
-// domanda, non tutta la chat.
-
-const INTERACTIONS_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
-const AMBRA_MODEL = 'gemini-2.5-flash';
-// const AMBRA_MODEL = 'gemini-3.5-flash';
-
-const readApiError = async (res: Response): Promise<{ error: string; retryWithoutState: boolean }> => {
-  let detail = res.statusText;
-  try {
-    const json = (await res.json()) as { error?: { message?: string } };
-    detail = json.error?.message ?? detail;
-  } catch {
-    /* risposta non JSON */
-  }
-  // Le interazioni scadono (1 giorno sul piano gratuito): si riparte da capo.
-  const expired = /previous_interaction_id|interaction.*(not found|expired)/i.test(detail) || res.status === 404;
-  return { error: detail, retryWithoutState: expired };
-};
+// ─── Tutor Ambra: risposte in streaming dal modello cloud ─────────────────────
+// Il panel apre una porta long-lived per domanda; i pezzi di testo arrivano
+// man mano che il fornitore li genera.
 
 const streamAmbra = async (port: chrome.runtime.Port, ask: AmbraAsk, signal: AbortSignal) => {
   const post = (event: AmbraStreamEvent) => {
@@ -83,65 +65,22 @@ const streamAmbra = async (port: chrome.runtime.Port, ask: AmbraAsk, signal: Abo
     }
   };
 
-  const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
-  if (!apiKey) {
-    post({ type: 'ERROR', error: 'Chiave Gemini non configurata nel file .env!' });
-    return;
-  }
-  if (!(await isPremium())) {
-    post({ type: 'ERROR', error: 'Richiede una licenza Premium attiva!' });
-    return;
-  }
-
   try {
-    const res = await fetch(INTERACTIONS_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    const interactionId = await runCloudTurn({
+      prompt: ask.prompt,
+      systemInstruction: ask.systemInstruction,
+      previousInteractionId: ask.previousInteractionId,
       signal,
-      body: JSON.stringify({
-        model: AMBRA_MODEL,
-        input: ask.prompt,
-        stream: true,
-        store: true,
-        ...(ask.systemInstruction ? { system_instruction: ask.systemInstruction } : {}),
-        ...(ask.previousInteractionId ? { previous_interaction_id: ask.previousInteractionId } : {}),
-        generation_config: { thinking_level: 'low', max_output_tokens: 4096 },
-      }),
+      onText: (text) => post({ type: 'CHUNK', text }),
     });
-
-    if (!res.ok || !res.body) {
-      post({ type: 'ERROR', ...(await readApiError(res)) });
-      return;
-    }
-
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    const parser = createSseParser();
-    let interactionId = '';
-
-    const handle = (events: ReturnType<typeof parser.push>) => {
-      for (const event of events) {
-        if (event.kind === 'text') post({ type: 'CHUNK', text: event.text });
-        else if (event.kind === 'interaction') interactionId = event.id;
-        else if (event.kind === 'error') {
-          post({ type: 'ERROR', error: event.message });
-          return false;
-        }
-      }
-      return true;
-    };
-
-    for (; ;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      if (!handle(parser.push(decoder.decode(value, { stream: true })))) return;
-    }
-    if (!handle(parser.flush())) return;
-
     post({ type: 'DONE', interactionId });
   } catch (err) {
     if (signal.aborted) return;
-    post({ type: 'ERROR', error: err instanceof Error ? err.message : 'Errore di rete' });
+    post({
+      type: 'ERROR',
+      error: err instanceof Error ? err.message : 'Errore di rete',
+      retryWithoutState: err instanceof CloudError && err.retryWithoutState,
+    });
   }
 };
 
@@ -155,59 +94,32 @@ chrome.runtime.onConnect.addListener((port) => {
   });
 });
 
-const validateLicense = async (key: string) => {
+const listModels = async (provider: Parameters<typeof listCloudModels>[0], apiKey: string): Promise<ListModelsResult> => {
   try {
-    const res = await fetch('https://api.lemonsqueezy.com/v1/licenses/validate', {
-      method: 'POST',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ license_key: key }),
-    });
-    if (!res.ok) return { success: false, error: `Errore server (${res.status})` };
-
-    const data = (await res.json()) as { valid?: boolean; error?: string };
-    if (!data.valid) return { success: false, error: data.error ?? 'Licenza non valida o scaduta' };
-
-    await chrome.storage.local.set({ is_premium: true, lemon_license: key });
-    return { success: true, premium: true };
-  } catch {
-    return { success: false, error: 'Connessione fallita. Riprova.' };
+    return { ok: true, models: await listCloudModels(provider, apiKey) };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Verifica non riuscita.' };
   }
 };
 
-const isPremium = async () => {
-  const res = await chrome.storage.local.get('is_premium');
-  return Boolean(res.is_premium);
-};
-
-/** Dispense e agenda sono gratuite. La cartella dell'agenda vale solo per i
- *  calendari generati dal panel, così non diventa una scorciatoia per i video. */
-const isFreeDownload = (url: string, filename: string) =>
-  filename.startsWith(FREE_DOWNLOAD_PREFIX) ||
-  (filename.startsWith(CALENDAR_DOWNLOAD_PREFIX) && url.startsWith('data:text/calendar'));
+// Le versioni con licenza salvavano qui stato e chiave Lemon Squeezy: tutte le
+// funzioni ora sono libere, quindi quei dati non servono più.
+chrome.runtime.onInstalled.addListener(() => {
+  void chrome.storage.local.remove(['is_premium', 'lemon_license']);
+});
 
 chrome.runtime.onMessage.addListener((message: BackgroundRequest, _sender, sendResponse) => {
   switch (message?.type) {
     case 'DOWNLOAD_FILE':
-      void (async () => {
-        // Dispense e agenda sono gratuite; video e sottotitoli richiedono la licenza.
-        if (!isFreeDownload(message.url, message.filename) && !(await isPremium())) {
-          sendResponse({ ok: false, error: 'Download riservato alla licenza Premium.' });
-          return;
-        }
-        chrome.downloads.download({ url: message.url, filename: message.filename }, (id) => {
-          const failure = chrome.runtime.lastError?.message;
-          if (failure) console.error('[UniBoost] download:', failure);
-          sendResponse(failure ? { ok: false, error: failure } : { ok: true, id });
-        });
-      })();
+      chrome.downloads.download({ url: message.url, filename: message.filename }, (id) => {
+        const failure = chrome.runtime.lastError?.message;
+        if (failure) console.error('[UniBoost] download:', failure);
+        sendResponse(failure ? { ok: false, error: failure } : { ok: true, id });
+      });
       return true;
 
-    case 'VERIFY_PREMIUM_LICENSE':
-      void validateLicense(message.key).then(sendResponse);
-      return true;
-
-    case 'CHECK_PREMIUM':
-      void isPremium().then((premium) => sendResponse({ premium }));
+    case 'AI_LIST_MODELS':
+      void listModels(message.provider, message.apiKey).then(sendResponse);
       return true;
 
     case 'OPEN_LMS':

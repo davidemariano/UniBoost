@@ -2,20 +2,35 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CommandResult, PanelCommand } from '../../shared/messages';
-import { isContentEvent } from '../../shared/messages';
+import { isContentEvent, isOtherGroupPlatformUrl } from '../../shared/messages';
 import type { LmsState, LogEntry } from '../../shared/types';
 import { emptyState } from '../../shared/types';
 import type { ActiveTab } from '../bridge';
 import { hasExtensionApis, reloadTab, resolveActiveTab, sendToTab } from '../bridge';
 import { mockState } from '../mock';
 
-export type BridgeStatus = 'loading' | 'no-tab' | 'no-lms' | 'not-injected' | 'ready' | 'preview';
+/** `unsupported`: la scheda è su un'altra piattaforma del Gruppo Multiversity. */
+export type BridgeStatus = 'loading' | 'no-tab' | 'no-lms' | 'unsupported' | 'not-injected' | 'ready' | 'preview';
 
 const MAX_LOGS = 80;
 
+// In anteprima (`npm run dev`) si può forzare il riquadro di un collegamento
+// mancato, es. localStorage.setItem('uniboost-preview-bridge', 'unsupported').
+const PREVIEW_KEY = 'uniboost-preview-bridge';
+const PREVIEW_STATUSES: BridgeStatus[] = ['no-lms', 'unsupported', 'not-injected'];
+
+const previewStatus = (): BridgeStatus => {
+  try {
+    const forced = localStorage.getItem(PREVIEW_KEY) as BridgeStatus | null;
+    return forced && PREVIEW_STATUSES.includes(forced) ? forced : 'preview';
+  } catch {
+    return 'preview';
+  }
+};
+
 export const useBridge = () => {
   // Fuori da Chrome (anteprima con `npm run dev`) partiamo già dai dati finti.
-  const [status, setStatus] = useState<BridgeStatus>(() => (hasExtensionApis() ? 'loading' : 'preview'));
+  const [status, setStatus] = useState<BridgeStatus>(() => (hasExtensionApis() ? 'loading' : previewStatus()));
   const [state, setState] = useState<LmsState>(() => (hasExtensionApis() ? emptyState() : mockState()));
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const tabRef = useRef<ActiveTab | null>(null);
@@ -31,7 +46,7 @@ export const useBridge = () => {
       return;
     }
     if (!tab.isLms) {
-      setStatus('no-lms');
+      setStatus(isOtherGroupPlatformUrl(tab.url) ? 'unsupported' : 'no-lms');
       return;
     }
 

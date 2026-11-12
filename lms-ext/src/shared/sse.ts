@@ -1,68 +1,49 @@
-// ─── Lettura dello stream SSE delle Interactions ─────────────────────────────
+// ─── Lettura di uno stream SSE ───────────────────────────────────────────────
 // Funzione pura: riceve i pezzi di testo così come arrivano dalla rete (anche
-// spezzati a metà evento) e restituisce gli eventi completi.
+// spezzati a metà evento) e restituisce gli eventi completi. Il significato di
+// ogni evento dipende dal fornitore: lo decide `interpret`.
 
-export type SseEvent =
-  | { kind: 'text'; text: string }
-  | { kind: 'interaction'; id: string }
-  | { kind: 'error'; message: string }
-  | { kind: 'done' };
+/** Separa gli eventi accettando sia `\n` sia `\r\n` (un `\r` finale resta nel buffer). */
+const BLOCK_END = /\r?\n\r?\n/;
+const LINE_END = /\r?\n/;
 
-interface StreamPayload {
-  event_type?: string;
-  delta?: { type?: string; text?: string };
-  interaction?: { id?: string };
-  error?: { message?: string };
-}
-
-const parseBlock = (block: string): SseEvent | null => {
-  const line = block.split('\n').find((l) => l.startsWith('data:'));
-  if (!line) return null;
-
-  const payload = line.slice(5).trim();
-  if (!payload) return null;
-  if (payload === '[DONE]') return { kind: 'done' };
-
-  let data: StreamPayload;
-  try {
-    data = JSON.parse(payload) as StreamPayload;
-  } catch {
-    return null;
-  }
-
-  if (data.error?.message) return { kind: 'error', message: data.error.message };
-
-  switch (data.event_type) {
-    case 'step.delta':
-      // I passi di tipo "thought" mandano una firma, non testo: si ignorano.
-      return data.delta?.type === 'text' && data.delta.text
-        ? { kind: 'text', text: data.delta.text }
-        : null;
-    case 'interaction.created':
-    case 'interaction.completed':
-      return data.interaction?.id ? { kind: 'interaction', id: data.interaction.id } : null;
-    case 'error':
-      return { kind: 'error', message: 'Errore dal modello' };
-    default:
-      return null;
-  }
-};
-
-/** Accumula i pezzi di rete e restituisce gli eventi man mano che si completano. */
-export const createSseParser = () => {
+/**
+ * Accumula i pezzi di rete e restituisce gli eventi man mano che si completano.
+ * `interpret` riceve il JSON di ogni evento (`data:`) e ne ricava un evento
+ * utile, oppure null per ignorarlo.
+ */
+export const createSseParser = <T>(interpret: (data: unknown) => T | null) => {
   let buffer = '';
+
+  const parseBlock = (block: string): T | null => {
+    const payload = block
+      .split(LINE_END)
+      .filter((line) => line.startsWith('data:'))
+      .map((line) => line.slice(5).replace(/^ /, ''))
+      .join('\n')
+      .trim();
+    if (!payload || payload === '[DONE]') return null;
+    try {
+      return interpret(JSON.parse(payload));
+    } catch {
+      return null;
+    }
+  };
+
+  const parseAll = (blocks: string[]): T[] =>
+    blocks.map(parseBlock).filter((event): event is T => event !== null);
+
   return {
-    push(chunk: string): SseEvent[] {
+    push(chunk: string): T[] {
       buffer += chunk;
-      const blocks = buffer.split('\n\n');
+      const blocks = buffer.split(BLOCK_END);
       buffer = blocks.pop() ?? '';
-      return blocks.map(parseBlock).filter((event): event is SseEvent => event !== null);
+      return parseAll(blocks);
     },
-    flush(): SseEvent[] {
-      if (!buffer.trim()) return [];
-      const event = parseBlock(buffer);
+    flush(): T[] {
+      const rest = buffer;
       buffer = '';
-      return event ? [event] : [];
+      return rest.trim() ? parseAll([rest]) : [];
     },
   };
 };

@@ -1,8 +1,9 @@
 // ─── Protocollo di messaggi ──────────────────────────────────────────────────
 // panel  → content   : comandi (chrome.tabs.sendMessage)
 // content → panel    : eventi di stato e log (chrome.runtime.sendMessage)
-// panel  → background: licenza, Gemini, download
+// panel  → background: modello cloud, download
 
+import type { AiModelInfo, AiProviderId } from './ai-providers';
 import type {
   AiContext,
   LmsState,
@@ -16,26 +17,14 @@ import type {
 
 export const LMS_HOST = 'lms.mercatorum.multiversity.click';
 export const LMS_URL = `https://${LMS_HOST}/`;
-export const PREMIUM_CHECKOUT_URL =
-  'https://uniboostpremium.lemonsqueezy.com/checkout/buy/158c810f-f81f-4db9-8996-f0ffb1952647';
 
 /** Pagina delle lezioni live: è anche il link inserito in ogni evento del calendario. */
 export const LMS_CLASS_URL = `${LMS_URL}class`;
 /** Elenco delle lezioni programmate, letto quando l'API non risponde. */
 export const SCHEDULE_PAGE_URL = `${LMS_CLASS_URL}?caller=scheduled`;
 
-/** Cartella dei download liberi: le dispense restano nel piano gratuito. */
-export const FREE_DOWNLOAD_PREFIX = 'UniBoost_Dispense/';
-/** Anche i file .ics dell'agenda sono gratuiti. */
+/** Cartella dei file .ics esportati dall'agenda. */
 export const CALENDAR_DOWNLOAD_PREFIX = 'UniBoost_Calendario/';
-
-/** Cosa sblocca la licenza, in un unico posto: UI e documentazione allineate. */
-export const PREMIUM_FEATURES = [
-  'Download dei video delle lezioni',
-  'Download dei sottotitoli in TXT',
-  'Preparazione al test di fine lezione',
-  'Tutor Ambra, con il contesto della lezione',
-] as const;
 
 export type PanelCommand =
   | { type: 'PING' }
@@ -80,9 +69,11 @@ export type ContentEvent =
 
 export type BackgroundRequest =
   | { type: 'DOWNLOAD_FILE'; url: string; filename: string }
-  | { type: 'CHECK_PREMIUM' }
-  | { type: 'VERIFY_PREMIUM_LICENSE'; key: string }
+  /** Verifica una chiave API elencando i modelli del fornitore. */
+  | { type: 'AI_LIST_MODELS'; provider: AiProviderId; apiKey: string }
   | { type: 'OPEN_LMS' };
+
+export type ListModelsResult = { ok: true; models: AiModelInfo[] } | { ok: false; error: string };
 
 // ─── Stream del tutor Ambra (porta long-lived panel ↔ service worker) ────────
 
@@ -108,6 +99,30 @@ export const isContentEvent = (msg: unknown): msg is ContentEvent =>
 
 /** true se l'URL appartiene all'LMS su cui l'estensione sa operare. */
 export const isLmsUrl = (url?: string | null): boolean => !!url && url.includes(LMS_HOST);
+
+/**
+ * Siti ufficiali degli altri atenei del Gruppo Multiversity (Pegaso, San Raffaele
+ * Roma). I domini dei loro LMS non sono verificati: si riconoscono per ipotesi le
+ * piattaforme su multiversity.click diverse da quelle di Mercatorum.
+ */
+const OTHER_GROUP_DOMAINS = ['multiversity.click', 'unipegaso.it', 'uniroma5.it'];
+
+/**
+ * true se la scheda è su un'altra piattaforma del gruppo, non ancora supportata.
+ * Sceglie soltanto il messaggio del pannello: non abilita nulla.
+ */
+export const isOtherGroupPlatformUrl = (url?: string | null): boolean => {
+  if (!url) return false;
+  let host: string;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return false;
+  }
+  // Ogni host di Mercatorum (sito, video, API) porta a «Apri il portale».
+  if (host.includes('mercatorum')) return false;
+  return OTHER_GROUP_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));
+};
 
 const parseLmsUrl = (url?: string | null): URL | null => {
   if (!url) return null;

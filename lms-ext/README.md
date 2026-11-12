@@ -1,8 +1,47 @@
 # UniBoost — estensione Chrome
 
-Assistente allo studio per l'LMS di Universitas Mercatorum. Dalla versione 2.0
-l'interfaccia vive **nel pannello laterale di Chrome** (`chrome.sidePanel`):
-niente più overlay iniettato nella pagina dell'ateneo.
+Assistente allo studio per l'LMS delle piattaforme del Gruppo Multiversity.
+Dalla versione 2.0 l'interfaccia vive **nel pannello laterale di Chrome**
+(`chrome.sidePanel`): niente più overlay iniettato nella pagina dell'ateneo.
+
+## Piattaforme del gruppo
+
+Testi, guida e avvertenze parlano del Gruppo Multiversity e valgono per tutti i
+suoi atenei. Gli host, invece, per ora sono solo quelli verificati
+(`*.mercatorum.multiversity.click`): per attivare l'estensione sulla piattaforma
+di un altro ateneo vanno aggiunti i suoi host in tre punti:
+
+- `manifest.json`: `host_permissions` (LMS e server dei video) e
+  `content_scripts.matches` (LMS);
+- `LMS_HOST` in `src/shared/messages.ts`, che oggi è un solo host: con più
+  piattaforme `isLmsUrl` / `parseLmsUrl` devono accettarli tutti, e `LMS_URL`
+  (pulsante «Vai al portale», link nel calendario) va ricavato dalla scheda aperta;
+- `SESSIONS_URL` in `src/content/agenda.ts` (API delle lezioni live).
+
+Il nome della piattaforma (`platformName`) si legge dal titolo della pagina e fa
+da primo livello delle chiavi in storage, quindi i dati di atenei diversi restano
+separati; «Gruppo Multiversity» è solo il valore di ripiego.
+
+**Invito agli altri atenei.** Quando la scheda non è l'LMS supportato, il
+riquadro «non collegato» copre tutte le schede, Opzioni compresa: è l'unica cosa
+che vede uno studente di un altro ateneo, quindi l'invito a contattare l'autore
+sta lì (`GroupInvite`, sotto «Vai al portale»). Se la scheda è già su un'altra
+piattaforma del gruppo (`isOtherGroupPlatformUrl` in `src/shared/messages.ts`:
+`*.multiversity.click` non di Mercatorum, `unipegaso.it`, `uniroma5.it`), lo stato
+del collegamento è `unsupported` e il riquadro diventa «La tua piattaforma non è
+ancora supportata», con il contatto in evidenza. Il riconoscimento è un'ipotesi
+sui domini e sceglie solo il messaggio. Quando un ateneo viene supportato, i suoi
+host vanno tolti da lì.
+
+## Informazioni sull'autore
+
+L'ultima card di *Opzioni* («Informazioni») presenta l'autore: ruolo, perché è
+nato UniBoost, «Come lo usavo io» (richiudibile), l'invito agli altri atenei, il
+link a davidemariano.it e la versione. I testi stanno in `src/panel/about.ts`,
+l'interfaccia in `src/panel/components/About.tsx`; nel riquadro «non collegato»
+una riga di firma (`Signature`) porta allo stesso sito. «Come lo usavo io»
+descrive il metodo dell'autore, non funzioni dell'estensione: UniBoost non cambia
+la velocità dei video, e podcast e flashcard si fanno con Gemini Notebook.
 
 ## Come funziona
 
@@ -11,7 +50,7 @@ niente più overlay iniettato nella pagina dell'ateneo.
 │  side panel      │ ─────────────────────────────► │  content script   │
 │  (React + TW)    │ ◄───────────────────────────── │  (solo DOM LMS)   │
 └────────┬─────────┘   stato + log (runtime msg)    └───────────────────┘
-         │ licenza, Gemini, download
+         │ modello cloud, download
          ▼
 ┌──────────────────┐
 │ service worker   │
@@ -19,41 +58,81 @@ niente più overlay iniettato nella pagina dell'ateneo.
 ```
 
 - **`src/panel/`** — la "home base": navigazione a schede (Home, Lezioni,
-  Agenda, Download, Test, Ambra, Opzioni), tema chiaro/scuro, notifiche non invasive.
-  Nessun `alert()`: gli avvisi passano da toast e dal registro attività.
+  Agenda, Download, Test, Ambra, Opzioni), guida al primo utilizzo, tema
+  chiaro/scuro, notifiche non invasive. Nessun `alert()`: gli avvisi passano da toast e dal registro attività. Qui gira
+  anche Gemini Nano (`src/panel/nano.ts`): la Prompt API non esiste nei worker.
 - **`src/content/`** — nessuna UI: apre le sezioni, legge le pillole, riproduce
   la coda, legge le domande del test e raccoglie i link media. Pubblica lo stato
   al panel.
-- **`src/background.ts`** — apre il panel al clic sull'icona, gestisce download,
-  licenza Lemon Squeezy e chiamate a Gemini (la chiave resta nel worker).
+- **`src/background.ts`** — apre il panel al clic sull'icona, gestisce i download
+  e le chiamate al modello cloud collegato dallo studente (adattatori in `src/cloud/`).
 - **`src/shared/`** — tipi e protocollo dei messaggi condivisi.
 
-## Gratuito e Premium
+## Tutto gratuito
 
-UniBoost è freemium. Il piano gratuito comprende Home, Lezioni, Agenda e il
-download delle dispense; la licenza Lemon Squeezy sblocca il resto.
+Non c'è più una licenza: scansione e riproduzione automatica, lezioni, agenda,
+download di dispense, video e sottotitoli, scheda Test e tutor Ambra sono
+disponibili per tutti, senza lucchetti né inviti all'acquisto. Il service worker
+non controlla più nulla prima dei download; al primo avvio dopo l'aggiornamento
+cancella dallo storage `is_premium` e `lemon_license` lasciati dalle versioni
+precedenti.
 
-| Funzione | Gratuito | Premium |
-|---|:--:|:--:|
-| Scansione, statistiche, riproduzione automatica | ✅ | ✅ |
-| Elenco lezioni con titoli completi | ✅ | ✅ |
-| Agenda delle lezioni live ed esportazione in .ics | ✅ | ✅ |
-| Download delle dispense (PDF) | ✅ | ✅ |
-| Download dei video | — | ✅ |
-| Download dei sottotitoli (TXT) | — | ✅ |
-| Scheda Test (ripasso guidato) | — | ✅ |
-| Tutor Ambra | — | ✅ |
+L'unica scelta riguarda il modello di Ambra: di base **Gemini Nano**, sul
+computer dello studente e senza costi; in alternativa un **modello cloud** con
+la chiave API dello studente (vedi sotto). Nessuna chiave è inclusa
+nell'estensione.
 
-Le voci a pagamento restano visibili nel menu con un lucchetto e mostrano cosa
-sbloccano: la chiave si incolla in *Opzioni → Licenza* e viene validata da
-`api.lemonsqueezy.com/v1/licenses/validate`.
+## Guida al primo utilizzo
 
-Il controllo non è solo grafico: il service worker verifica la licenza prima di
-ogni chiamata al modello e prima dei download che non finiscono in
-`UniBoost_Dispense/` (`FREE_DOWNLOAD_PREFIX`), così le funzioni a pagamento non
-partono nemmeno se qualcuno aggira l'interfaccia. Anche `UniBoost_Calendario/`
-(`CALENDAR_DOWNLOAD_PREFIX`) è libera, ma solo per i `data:text/calendar`
-generati dal panel: non diventa una scorciatoia per scaricare i video.
+Al primo avvio il pannello apre una guida a passi: interfaccia in
+`src/panel/components/GuideWizard.tsx`, testi in `src/panel/guide.ts`, stato in
+`src/panel/hooks/useGuide.ts`.
+
+1. **Avvertenze.** UniBoost è uno strumento di supporto agli studenti per
+   migliorare produttività e studio; la responsabilità dell'uso della piattaforma
+   resta dello studente. Finché non le accetta («Ho letto e accetto») la guida non
+   si chiude e il resto del pannello è inerte. L'accettazione si salva con la
+   versione del testo (`DISCLAIMER_VERSION`): aumentandola, la guida si riapre e
+   le chiede di nuovo. Lo stesso testo (`DISCLAIMER`) è in *Opzioni → Avvertenze*,
+   con la data di accettazione.
+2. **Un passo per ogni scheda del menu**, nello stesso ordine della barra
+   (`src/panel/navigation.ts`): mentre il passo ne parla, la scheda si illumina
+   nel menu in basso, che resta visibile ma inerte. Il passo *Download* spiega che
+   i file servono a studiare offline e che divulgarli è vietato, con un esempio
+   di norma (`MATERIAL_RULE`); la scheda Download ripete l'avviso in cima, in
+   forma generica.
+3. **Chiusura**, con l'interruttore «Mostra la guida all'avvio».
+
+La guida si chiude in ogni momento con «Chiudi» o Esc, e le frecce cambiano passo.
+Il punto interrogativo nell'intestazione la riapre sulla scheda in cui ci si trova.
+In *Opzioni → Guida* ci sono «Mostra la guida all'avvio» (spenta di base: dopo il
+primo utilizzo la guida non si riapre da sola) e «Rivedi la guida dall'inizio».
+Lo stato sta in `uniboostGuide` (`{ showOnStartup, accepted: { version, at } }`),
+fuori da `uniboostSettings` perché al content script non serve; «Elimina i dati
+dei corsi» non lo tocca.
+
+**Fonte del divieto.** Ogni ateneo del Gruppo Multiversity ha i propri
+regolamenti, quindi i testi rivolti allo studente parlano di «regolamenti
+d'Ateneo» in generale. Come esempio, nella fonte del passo *Download*, la guida
+cita l'unico regolamento verificato, quello di Universitas Mercatorum, senza
+attribuirlo al gruppo: art. 4, secondo comma, del «Regolamento in materia di
+disciplina degli studenti e di svolgimento degli esami di profitto in modalità
+on-line» (emanato con D.R. n. 356 del 9/07/2025):
+
+> È altresì vietato registrare, produrre o divulgare immagini o qualsiasi
+> materiale digitale, video o audio inerenti a eventi, lezioni, spazi e persone
+> relativi all'Università, senza esplicita autorizzazione degli interessati o
+> dell'Università, ad eccezione degli eventi aperti al pubblico esterno secondo
+> gli usi consentiti dalla legge.
+
+Le sanzioni vanno dall'ammonimento fino, per condotte reiterate o lesive della
+dignità dei soggetti registrati, alla sospensione da uno o più esami per una
+sessione o alla perdita delle sessioni d'esame da un mese a due anni. Il
+Contratto con lo studente 2025/2026 di Mercatorum non ha una clausola propria:
+all'art. 3.2 impegna lo studente al rispetto dei regolamenti d'Ateneo, pubblicati
+su unimercatorum.it/ateneo/documenti-ufficiali. Se il regolamento cambia, o se si
+vuole citare quello di un altro ateneo del gruppo, si aggiornano `MATERIAL_RULE`
+e il passo *Download* in `src/panel/guide.ts`.
 
 ## Agenda della didattica sincrona
 
@@ -110,30 +189,114 @@ Il riquadro «Perché seguire le lezioni live» (richiudibile, la scelta resta
 salvata) spiega formazione, confronto con i docenti e punti premiali: fino a 2
 per insegnamento, 1 dalle web conference (0,5 per ogni test di fine lezione
 superato con almeno 4 risposte su 5) e 1 dall'elaborato. Le regole vengono dai
-programmi degli insegnamenti su unimercatorum.it (modello didattico 2025-2026) e
-dalle comunicazioni d'ateneo del 2026: se cambiano, il testo sta tutto in
+programmi degli insegnamenti di Universitas Mercatorum (unimercatorum.it, modello
+didattico 2025-2026) e dalle sue comunicazioni del 2026: per gli altri atenei del
+Gruppo Multiversity non sono verificate, e la nota in fondo al riquadro avverte
+che possono variare da un ateneo all'altro. Se cambiano, il testo sta tutto in
 `SyncLessonsInfo` (`src/panel/views/AgendaView.tsx`).
 
 ## Tutor Ambra
 
-Le risposte arrivano **in streaming** dalla Interactions API
-(`POST v1beta/interactions` con `stream: true`, modello `gemini-2.5-flash`): il
-service worker legge gli eventi SSE e li inoltra al panel su una porta
-long-lived, così il testo compare mentre viene generato.
+Ambra ha due modelli. Di base usa **Gemini Nano**, integrato in Chrome, che
+risponde dal computer dello studente. In alternativa lo studente collega in
+*Opzioni → Modello cloud* la propria chiave API di **Google Gemini**, **OpenAI** o
+**Anthropic Claude** e sceglie il modello. La scelta è `Settings.tutorEngine`
+(`auto` | `nano` | `cloud`), risolta da `resolveTutorEngine`
+(`src/shared/types.ts`): senza chiave vale sempre Nano; con una chiave collegata
+`auto` usa il modello cloud, e collegarne una imposta `cloud`. Il selettore in
+cima ad Ambra passa dall'uno all'altro. Stessa lezione e stesso modello: la
+conversazione prosegue; cambiando modello ne parte una nuova (i messaggi restano
+visibili).
 
-La conversazione **resta sul server**: ogni risposta porta un `id` che il turno
-successivo passa come `previous_interaction_id`, quindi a ogni domanda inviamo
-solo la domanda, non tutta la chat né la trascrizione. Nella scheda Ambra la
-catena riparte da zero solo quando cambia la pillola aperta; nella scheda Test
-l'apertura porta trascrizione e quiz, le domande successive no. Se l'interazione
-scade sul server (un giorno sul piano gratuito) il panel riapre da solo la
-conversazione con il contesto.
+### Gemini Nano (predefinito)
 
-Lo stile è imposto da `system_instruction` (`src/panel/ai.ts`): niente
+Prompt API di Chrome (`LanguageModel`), stabile nelle estensioni da Chrome 138 e
+esposta solo alle finestre: vive nel side panel, non nel service worker.
+
+1. **Attivazione con un clic.** `checkNano()` traduce `LanguageModel.availability()`
+   negli stati della guida. Se il modello è `downloadable`, il pulsante «Attiva
+   Gemini Nano» chiama `downloadNano()` direttamente nel gestore del clic: Chrome
+   avvia il download solo durante un gesto dell'utente. L'avanzamento arriva da
+   `monitor` / `downloadprogress`; `useNano` vive nella shell, così il download
+   resta seguito anche cambiando scheda, e a fine download compare un toast.
+2. **Guida passo passo** (`src/panel/components/NanoSetup.tsx`) negli altri casi:
+   browser non Chrome o mobile, Chrome precedente alla 138
+   (`chrome://settings/help`), API spenta (`chrome://flags/#prompt-api-for-gemini-nano`
+   e `#optimization-guide-on-device-model`, con «Enabled BypassPerfRequirement»
+   per i computer al limite; `chrome://policy` sui computer gestiti), requisiti
+   non soddisfatti (`chrome://on-device-internals` per il motivo esatto). I
+   pulsanti «Apri» usano `chrome.tabs.create`, perché le pagine `chrome://` non si
+   aprono dai link; se non riesce, l'indirizzo viene copiato.
+   Requisiti di Chrome: Windows 10/11, macOS 13+, Linux o Chromebook Plus; 22 GB
+   liberi sul disco del profilo (sotto i 10 GB il modello viene rimosso); GPU con
+   più di 4 GB di VRAM oppure 16 GB di RAM e 4 core; rete senza limiti per il
+   primo download.
+3. **Italiano.** Le lingue ufficiali sono `en`, `ja`, `es`, `de`, `fr` (doc di
+   ottobre 2026): chiedendo `it`, `availability()` risponde `unavailable` (verificato
+   su Chrome 157) anche dove il modello funziona. `checkNano()` prova prima con
+   `it` e, se non è supportato, ripiega sulla richiesta senza lingua; quando
+   Chrome aggiungerà l'italiano verrà dichiarato da solo. La UI avvisa che qualche
+   risposta può essere imprecisa.
+4. **Contesto.** La finestra è piccola, ma Chrome non scarta mai il prompt di
+   sistema: trascrizione e dispensa vanno lì, ritagliate da `buildNanoSystem`
+   (`src/shared/prompts.ts`) entro il 45% di `contextWindow`, misurato con
+   `measureContextUsage` (con ripiego sui vecchi `inputQuota` /
+   `measureInputUsage`). Quando la sessione si riempie Chrome scarta gli scambi più
+   vecchi, non la lezione. Se il pannello si chiude, la memoria si ricostruisce
+   dai messaggi della conversazione (`since`), entro il 25% della finestra e
+   senza le risposte fallite. La nota sotto la chat dice cosa è entrato
+   («trascrizione (estratto)»).
+
+### Modello cloud con la chiave dello studente
+
+**Configurazione** (`src/panel/components/CloudAiSettings.tsx`, catalogo in
+`src/shared/ai-providers.ts`): fornitore, chiave API (nascosta, con «Crea una
+chiave» verso la console del fornitore) e modello, con suggerimenti che dopo la
+verifica diventano l'elenco reale dei modelli della chiave. «Verifica e collega»:
+
+1. chiede a Chrome il permesso per l'host del fornitore: i tre host sono in
+   `optional_host_permissions`, quindi chi usa solo Nano non concede nulla. La
+   richiesta parte nel gestore del clic, prima di ogni `await`;
+2. verifica la chiave elencando i modelli (`AI_LIST_MODELS` al service worker) e
+   controlla che il modello scelto sia tra questi;
+3. salva `{ provider, model, apiKey }` in `uniboostCloudAi` (`chrome.storage.local`,
+   mai sincronizzato). Sta fuori da `uniboostSettings` perché quelle preferenze
+   vengono inoltrate al content script: la chiave non deve arrivarci.
+
+«Rimuovi» cancella la chiave e restituisce il permesso dell'host; Ambra torna a
+Gemini Nano. La UI avvisa che con il modello cloud domanda, trascrizione e
+dispensa vengono inviate al fornitore, e che i costi li addebita il fornitore.
+
+**Service worker** (`src/cloud/`): legge la configurazione a ogni richiesta e
+inoltra al panel il testo in streaming su una porta long-lived. Un adattatore per
+fornitore:
+
+| Fornitore | API | Conversazione |
+|---|---|---|
+| Google Gemini | Interactions API (`v1beta/interactions`), SSE | sul server: `previous_interaction_id` |
+| OpenAI | Responses API (`v1/responses`), SSE | sul server: `previous_response_id` |
+| Anthropic Claude | Messages API con `@anthropic-ai/sdk` | nel worker: `chrome.storage.session`, ultime 12 conversazioni |
+
+A ogni domanda il panel invia solo la domanda; la prima porta trascrizione e
+dispensa. Per Claude il worker rimanda la cronologia completa (risposte comprese,
+blocchi di ragionamento inclusi, così com'erano) con `cache_control` sul prompt,
+così dal secondo turno trascrizione e dispensa si leggono dalla cache. Sui modelli
+Claude di ultima generazione chiede `effort: "low"` e, dove supportato, attiva
+`fallbacks: "default"` (beta `server-side-fallback-2026-07-01`): se un filtro di
+sicurezza rifiuta la richiesta l'API la ripete su un altro modello; un rifiuto
+senza testo diventa un messaggio d'errore. La chiave viaggia come
+`Authorization: Bearer`, come fa l'SDK 1.x.
+
+Gli id restituiti al panel sono `fornitore|modello|id` (`formatThreadId`): se la
+conversazione è stata aperta con un altro fornitore o modello, o è scaduta sul
+server, o il browser è stato riavviato (Claude), il worker risponde con
+`retryWithoutState` e il panel la riapre da solo con il contesto.
+
+Lo stile è imposto dalle istruzioni di sistema (`src/shared/prompts.ts`): niente
 convenevoli in apertura, niente markdown, elenchi con "•". `toPlainText`
 (`src/shared/plain-text.ts`) ripulisce comunque il markdown residuo e l'eventuale
-frase di cortesia, mentre `createSseParser` (`src/shared/sse.ts`) ricostruisce il
-testo anche quando gli eventi arrivano spezzati a metà.
+frase di cortesia, mentre `createSseParser` (`src/shared/sse.ts`) ricostruisce gli
+eventi anche quando arrivano spezzati a metà o con `\r\n`.
 
 ## Test di fine lezione
 
@@ -160,6 +323,11 @@ indicare l'opzione corretta né citare le lettere A/B/C/D.
    lezione non prevede il test e la scheda lo dice.
 4. `src/shared/prompts.ts` compone il prompt (lezione, elenco delle pillole, trascrizione,
    domande); il ripasso e le domande di approfondimento restano in `uniboostTestPrep`.
+5. Scrive il ripasso il modello in uso per Ambra. Con Gemini Nano la trascrizione di una
+   lezione intera non entra nella finestra: `buildNanoTestSystem` tiene i brani con più
+   concetti in comune con domande e opzioni (`excerptForQuiz`), nell'ordine della lezione,
+   e la scheda lo segnala sotto il ripasso. Le domande di approfondimento con Nano
+   ripartono dal ripasso salvato (`buildNanoTestFollowupSystem`).
 
 Non tutte le lezioni hanno un test: se il pulsante *Esegui* manca, la scheda lo
 segnala e passa oltre.
@@ -205,5 +373,15 @@ Per provarla in Chrome: `chrome://extensions` → *Modalità sviluppatore* →
 apre il pannello laterale; se la pagina dell'LMS era già aperta prima
 dell'installazione, il panel chiede di ricaricarla.
 
-La chiave Gemini va in `.env` come `VITE_GEMINI_API_KEY` (viene compilata nel
-service worker).
+Nel codice non c'è nessuna chiave: il modello cloud usa quella che lo studente
+inserisce in Opzioni. Il file `.env` non serve più.
+
+In anteprima si può forzare lo stato di Gemini Nano da localStorage:
+`uniboost-preview-nano` = uno fra `downloadable`, `downloading`, `available`,
+`unavailable`, `disabled`, `outdated`, `unsupported` (con `available` le risposte
+sono simulate). La verifica della chiave in anteprima non usa la rete: accetta
+qualsiasi chiave e propone i modelli suggeriti.
+
+Allo stesso modo `uniboost-preview-bridge` = uno fra `no-lms`, `unsupported`,
+`not-injected` mostra il riquadro di quel collegamento mancato al posto dei dati
+finti.

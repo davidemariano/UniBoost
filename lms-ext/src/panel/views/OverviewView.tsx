@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import {
   Clock,
-  Crown,
   Filter,
   ListTree,
   Pause,
@@ -13,7 +12,6 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react';
-import { PREMIUM_CHECKOUT_URL, PREMIUM_FEATURES } from '../../shared/messages';
 import { msToClock, msToHuman, formatTime, clampPercent } from '../../shared/format';
 import type { PlaybackFilter, Settings } from '../../shared/types';
 import type { Bridge } from '../hooks/useBridge';
@@ -40,9 +38,7 @@ interface Props {
   bridge: Bridge;
   settings: Settings;
   onSettings: (patch: Partial<Settings>) => void;
-  isPremium: boolean;
   onOpenLessons: () => void;
-  onOpenSettings: () => void;
   notify: (level: 'info' | 'success' | 'warn' | 'error', text: string) => void;
 }
 
@@ -50,9 +46,7 @@ export const OverviewView = ({
   bridge,
   settings,
   onSettings,
-  isPremium,
   onOpenLessons,
-  onOpenSettings,
   notify,
 }: Props) => {
   const { state, logs, send, clearLogs } = bridge;
@@ -221,41 +215,6 @@ export const OverviewView = ({
             Guardando i video a <strong>1.25x</strong> risparmieresti circa{' '}
             <strong>{msToHuman(state.totalDurationMs * 0.2)}</strong> sul totale.
           </p>
-        </Card>
-      )}
-
-      {!isPremium && (
-        <Card className="border-gold/40 bg-gold-soft">
-          <div className="flex items-start gap-2.5">
-            <Crown size={16} className="mt-0.5 flex-shrink-0 text-gold" />
-            <div>
-              <h3 className="text-[12.5px] font-bold text-ink">Stai usando UniBoost gratuito</h3>
-              <p className="mt-0.5 text-[11.5px] leading-snug text-ink-soft">
-                Scansione, riproduzione automatica ed elenco lezioni sono inclusi, come il download
-                delle dispense. Con la licenza Premium sblocchi anche:
-              </p>
-              <ul className="mt-1 flex flex-col gap-0.5">
-                {PREMIUM_FEATURES.map((feature) => (
-                  <li key={feature} className="text-[11.5px] leading-snug text-ink-soft">
-                    • {feature}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <a
-                  className="btn btn-primary btn-sm no-underline"
-                  href={PREMIUM_CHECKOUT_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Acquista Premium
-                </a>
-                <button type="button" className="btn btn-sm" onClick={onOpenSettings}>
-                  Ho già una licenza
-                </button>
-              </div>
-            </div>
-          </div>
         </Card>
       )}
 

@@ -1,7 +1,7 @@
 // ─── Download di dispense, video e sottotitoli ───────────────────────────────
 
 import type { ReactNode } from 'react';
-import { Download, FileText, Presentation, TriangleAlert, Video } from 'lucide-react';
+import { Ban, Download, FileText, Presentation, TriangleAlert, Video } from 'lucide-react';
 import type { Bridge } from '../hooks/useBridge';
 import { Badge, Card, ProgressBar, Spinner } from '../components/ui';
 
@@ -64,6 +64,23 @@ export const DownloadsView = ({ bridge, notify }: Props) => {
 
   return (
     <div className="flex flex-col gap-2.5">
+      {/* Lo spiega anche il passo «Download» della guida, con un esempio di norma (MATERIAL_RULE). */}
+      <Card className="border-warn/40 bg-warn-soft">
+        <p className="flex gap-2 text-[11.5px] leading-snug text-ink-soft">
+          <Ban size={14} className="mt-[1px] flex-shrink-0 text-warn" aria-hidden />
+          <span>
+            <strong className="text-ink">Solo per il tuo studio personale.</strong> I regolamenti d'Ateneo vietano di
+            divulgare il materiale delle lezioni: non condividere né pubblicare i file scaricati.
+          </span>
+        </p>
+        <p className="flex gap-2 text-[11.5px] leading-snug text-ink-soft">
+          <TriangleAlert size={14} className="mt-[1px] flex-shrink-0 text-warn" aria-hidden />
+          <span>
+            <strong className="text-ink">La visualizzazione offline non sostituisce la visione dei video sulla piattaforma.</strong> La frequenza viene conteggiata solo se guardi le pillole sul sito dell'Ateneo. I video visualizzati offline non vengono registrati come visti, quindi non sostituiscono la frequenza obbligatoria per accedere all'esame.
+          </span>
+        </p>
+      </Card>
+
       {state.task && (
         <Card title={state.task.label} icon={<Spinner size={12} />}>
           <ProgressBar value={state.task.total > 0 ? (state.task.current / state.task.total) * 100 : 0} />

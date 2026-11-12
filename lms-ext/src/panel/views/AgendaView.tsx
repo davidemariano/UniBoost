@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import type { ExportStatus, ReminderId } from '../../shared/agenda';
 import {
+  CALENDAR_NAME,
   REMINDERS,
   addDays,
   courseCounts,
@@ -76,9 +77,10 @@ const presetRange = (id: PresetId): { from: string; to: string } => {
 
 /**
  * Perché seguire le lezioni sincrone. Regole sui punti premiali tratte dai
- * programmi degli insegnamenti pubblicati su unimercatorum.it (modello
- * didattico 2025-2026) e dalle comunicazioni d'ateneo del 2026: se cambiano,
- * si aggiorna solo questo testo.
+ * programmi degli insegnamenti di Universitas Mercatorum (unimercatorum.it,
+ * modello didattico 2025-2026) e dalle sue comunicazioni del 2026: per gli altri
+ * atenei del Gruppo Multiversity non sono verificate, e la nota in fondo invita a
+ * controllare il programma del corso. Se cambiano, si aggiorna solo questo testo.
  */
 const SyncLessonsInfo = ({ open, onToggle }: { open: boolean; onToggle: () => void }) => (
   <section className="card border-play/30 bg-play-soft">
@@ -140,8 +142,9 @@ const SyncLessonsInfo = ({ open, onToggle }: { open: boolean; onToggle: () => vo
             </li>
           </ul>
           <p className="mt-1.5 text-[10.5px] text-ink-faint">
-            Regole tratte dai programmi degli insegnamenti e dalle comunicazioni dell'ateneo (2025-2026): possono
-            cambiare, quindi controlla sempre il programma del tuo corso.
+            Regole tratte dai programmi degli insegnamenti e dalle comunicazioni d'ateneo (2025-2026): possono
+            variare tra gli atenei del Gruppo Multiversity e cambiare nel tempo, quindi controlla sempre il programma
+            del tuo corso.
           </p>
         </details>
       </div>
@@ -273,7 +276,7 @@ const ImportHelp = ({
           <a className={link} href={GOOGLE_NEW_CALENDAR_URL} target="_blank" rel="noopener noreferrer">
             crea un calendario
           </a>{' '}
-          «Mercatorum – Lezioni live», così le lezioni si nascondono o si eliminano in un colpo.
+          «{CALENDAR_NAME}», così le lezioni si nascondono o si eliminano in un colpo.
         </li>
         <li>
           <a className={link} href={GOOGLE_IMPORT_URL} target="_blank" rel="noopener noreferrer">

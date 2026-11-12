@@ -100,6 +100,30 @@ export const isContentEvent = (msg: unknown): msg is ContentEvent =>
 /** true se l'URL appartiene all'LMS su cui l'estensione sa operare. */
 export const isLmsUrl = (url?: string | null): boolean => !!url && url.includes(LMS_HOST);
 
+/**
+ * Siti ufficiali degli altri atenei del Gruppo Multiversity (Pegaso, San Raffaele
+ * Roma). I domini dei loro LMS non sono verificati: si riconoscono per ipotesi le
+ * piattaforme su multiversity.click diverse da quelle di Mercatorum.
+ */
+const OTHER_GROUP_DOMAINS = ['multiversity.click', 'unipegaso.it', 'uniroma5.it'];
+
+/**
+ * true se la scheda è su un'altra piattaforma del gruppo, non ancora supportata.
+ * Sceglie soltanto il messaggio del pannello: non abilita nulla.
+ */
+export const isOtherGroupPlatformUrl = (url?: string | null): boolean => {
+  if (!url) return false;
+  let host: string;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return false;
+  }
+  // Ogni host di Mercatorum (sito, video, API) porta a «Apri il portale».
+  if (host.includes('mercatorum')) return false;
+  return OTHER_GROUP_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));
+};
+
 const parseLmsUrl = (url?: string | null): URL | null => {
   if (!url) return null;
   try {

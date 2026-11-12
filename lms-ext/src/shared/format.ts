@@ -23,4 +23,8 @@ export const msToHuman = (ms: number): string => {
 export const formatTime = (at: number): string =>
   new Date(at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
+/** "11 novembre 2026" */
+export const formatDate = (at: number): string =>
+  new Date(at).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+
 export const clampPercent = (value: number): number => Math.max(0, Math.min(100, Math.round(value)));

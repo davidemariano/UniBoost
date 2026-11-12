@@ -7,7 +7,7 @@ import type { IcsEvent } from './ics';
 import type { ScheduledSession } from './types';
 
 /** Nome proposto per il calendario che riceve le lezioni. */
-export const CALENDAR_NAME = 'Mercatorum – Lezioni live';
+export const CALENDAR_NAME = 'Multiversity – Lezioni live';
 
 const clean = (value: string): string => value.replace(/\s+/g, ' ').trim();
 

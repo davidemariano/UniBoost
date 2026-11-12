@@ -1,11 +1,26 @@
 // ─── Impostazioni e informazioni ─────────────────────────────────────────────
 
 import { useEffect, useRef, useState } from 'react';
-import { Bot, CircleCheck, Cloud, Info, Monitor, Moon, SlidersHorizontal, Sun, Trash2 } from 'lucide-react';
+import {
+  Bot,
+  CircleCheck,
+  CircleHelp,
+  Cloud,
+  Info,
+  Monitor,
+  Moon,
+  SlidersHorizontal,
+  Sun,
+  Trash2,
+} from 'lucide-react';
+import { formatDate } from '../../shared/format';
 import type { Settings, TutorEngine } from '../../shared/types';
 import { hasExtensionApis } from '../bridge';
+import { DISCLAIMER } from '../guide';
 import type { CloudAi } from '../hooks/useCloudAi';
+import type { Guide } from '../hooks/useGuide';
 import type { Nano } from '../hooks/useNano';
+import { AboutCard } from '../components/About';
 import { CloudAiSettings } from '../components/CloudAiSettings';
 import { EngineSwitch } from '../components/EngineSwitch';
 import { Card, Spinner, Toggle } from '../components/ui';
@@ -31,6 +46,8 @@ interface Props {
   onOpenTutor: () => void;
   theme: ThemeChoice;
   onTheme: (theme: ThemeChoice) => void;
+  /** Guida al primo utilizzo: apertura all'avvio e avvertenze accettate. */
+  guide: Guide;
   notify: (level: 'info' | 'success' | 'warn' | 'error', text: string) => void;
   version: string;
 }
@@ -85,6 +102,7 @@ export const SettingsView = ({
   onOpenTutor,
   theme,
   onTheme,
+  guide,
   notify,
   version,
 }: Props) => {
@@ -172,6 +190,18 @@ export const SettingsView = ({
         </div>
       </Card>
 
+      <Card title="Guida" icon={<CircleHelp size={12} />}>
+        <Toggle
+          checked={guide.showOnStartup}
+          onChange={guide.setShowOnStartup}
+          label="Mostra la guida all'avvio"
+          description="A ogni apertura del pannello. Spenta, compare solo al primo utilizzo: in ogni scheda la riapri con il punto interrogativo in alto."
+        />
+        <button type="button" className="btn mt-2 w-full" onClick={() => guide.open(0)}>
+          <CircleHelp size={13} /> Rivedi la guida dall'inizio
+        </button>
+      </Card>
+
       <Card title="Dati locali" icon={<Trash2 size={12} />}>
         <p className="text-[11.5px] leading-snug text-ink-soft">
           Link dei video, elenco delle dispense, sottotitoli memorizzati e conversazioni con Ambra restano solo
@@ -194,15 +224,22 @@ export const SettingsView = ({
       </Card>
 
       <Card title="Avvertenze" icon={<Info size={12} />}>
-        <p className="text-[11px] leading-relaxed text-ink-soft">
-          Strumento indipendente non affiliato all'Ateneo. L'utente è l'unico responsabile del rispetto del
-          contratto e dei regolamenti universitari. L'applicativo supporta lo studio senza sostituire l'impegno
-          personale e la partecipazione attiva richiesti. Lo sviluppatore declina ogni responsabilità per eventuali
-          sanzioni o sospensioni dell'account: ogni download e interazione avviene sotto l'esclusiva responsabilità
-          dell'utilizzatore.
-        </p>
-        <p className="mt-2 text-[10.5px] text-ink-faint">UniBoost v{version} — © 2026</p>
+        {/* Stesso testo del primo passo della guida, dove lo studente lo accetta. */}
+        <ul className="flex flex-col gap-1.5 text-[11px] leading-relaxed text-ink-soft">
+          {DISCLAIMER.map(({ title, text }) => (
+            <li key={title}>
+              <strong className="font-semibold text-ink">{title}</strong> {text}
+            </li>
+          ))}
+        </ul>
+        {guide.acceptedAt !== null && (
+          <p className="mt-2 flex items-center gap-1.5 text-[10.5px] font-medium text-play">
+            <CircleCheck size={11} aria-hidden /> Accettate il {formatDate(guide.acceptedAt)}
+          </p>
+        )}
       </Card>
+
+      <AboutCard version={version} />
     </div>
   );
 };

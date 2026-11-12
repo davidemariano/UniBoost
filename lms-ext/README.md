@@ -1,8 +1,47 @@
 # UniBoost — estensione Chrome
 
-Assistente allo studio per l'LMS di Universitas Mercatorum. Dalla versione 2.0
-l'interfaccia vive **nel pannello laterale di Chrome** (`chrome.sidePanel`):
-niente più overlay iniettato nella pagina dell'ateneo.
+Assistente allo studio per l'LMS delle piattaforme del Gruppo Multiversity.
+Dalla versione 2.0 l'interfaccia vive **nel pannello laterale di Chrome**
+(`chrome.sidePanel`): niente più overlay iniettato nella pagina dell'ateneo.
+
+## Piattaforme del gruppo
+
+Testi, guida e avvertenze parlano del Gruppo Multiversity e valgono per tutti i
+suoi atenei. Gli host, invece, per ora sono solo quelli verificati
+(`*.mercatorum.multiversity.click`): per attivare l'estensione sulla piattaforma
+di un altro ateneo vanno aggiunti i suoi host in tre punti:
+
+- `manifest.json`: `host_permissions` (LMS e server dei video) e
+  `content_scripts.matches` (LMS);
+- `LMS_HOST` in `src/shared/messages.ts`, che oggi è un solo host: con più
+  piattaforme `isLmsUrl` / `parseLmsUrl` devono accettarli tutti, e `LMS_URL`
+  (pulsante «Vai al portale», link nel calendario) va ricavato dalla scheda aperta;
+- `SESSIONS_URL` in `src/content/agenda.ts` (API delle lezioni live).
+
+Il nome della piattaforma (`platformName`) si legge dal titolo della pagina e fa
+da primo livello delle chiavi in storage, quindi i dati di atenei diversi restano
+separati; «Gruppo Multiversity» è solo il valore di ripiego.
+
+**Invito agli altri atenei.** Quando la scheda non è l'LMS supportato, il
+riquadro «non collegato» copre tutte le schede, Opzioni compresa: è l'unica cosa
+che vede uno studente di un altro ateneo, quindi l'invito a contattare l'autore
+sta lì (`GroupInvite`, sotto «Vai al portale»). Se la scheda è già su un'altra
+piattaforma del gruppo (`isOtherGroupPlatformUrl` in `src/shared/messages.ts`:
+`*.multiversity.click` non di Mercatorum, `unipegaso.it`, `uniroma5.it`), lo stato
+del collegamento è `unsupported` e il riquadro diventa «La tua piattaforma non è
+ancora supportata», con il contatto in evidenza. Il riconoscimento è un'ipotesi
+sui domini e sceglie solo il messaggio. Quando un ateneo viene supportato, i suoi
+host vanno tolti da lì.
+
+## Informazioni sull'autore
+
+L'ultima card di *Opzioni* («Informazioni») presenta l'autore: ruolo, perché è
+nato UniBoost, «Come lo usavo io» (richiudibile), l'invito agli altri atenei, il
+link a davidemariano.it e la versione. I testi stanno in `src/panel/about.ts`,
+l'interfaccia in `src/panel/components/About.tsx`; nel riquadro «non collegato»
+una riga di firma (`Signature`) porta allo stesso sito. «Come lo usavo io»
+descrive il metodo dell'autore, non funzioni dell'estensione: UniBoost non cambia
+la velocità dei video, e podcast e flashcard si fanno con Gemini Notebook.
 
 ## Come funziona
 
@@ -19,8 +58,8 @@ niente più overlay iniettato nella pagina dell'ateneo.
 ```
 
 - **`src/panel/`** — la "home base": navigazione a schede (Home, Lezioni,
-  Agenda, Download, Test, Ambra, Opzioni), tema chiaro/scuro, notifiche non invasive.
-  Nessun `alert()`: gli avvisi passano da toast e dal registro attività. Qui gira
+  Agenda, Download, Test, Ambra, Opzioni), guida al primo utilizzo, tema
+  chiaro/scuro, notifiche non invasive. Nessun `alert()`: gli avvisi passano da toast e dal registro attività. Qui gira
   anche Gemini Nano (`src/panel/nano.ts`): la Prompt API non esiste nei worker.
 - **`src/content/`** — nessuna UI: apre le sezioni, legge le pillole, riproduce
   la coda, legge le domande del test e raccoglie i link media. Pubblica lo stato
@@ -42,6 +81,58 @@ L'unica scelta riguarda il modello di Ambra: di base **Gemini Nano**, sul
 computer dello studente e senza costi; in alternativa un **modello cloud** con
 la chiave API dello studente (vedi sotto). Nessuna chiave è inclusa
 nell'estensione.
+
+## Guida al primo utilizzo
+
+Al primo avvio il pannello apre una guida a passi: interfaccia in
+`src/panel/components/GuideWizard.tsx`, testi in `src/panel/guide.ts`, stato in
+`src/panel/hooks/useGuide.ts`.
+
+1. **Avvertenze.** UniBoost è uno strumento di supporto agli studenti per
+   migliorare produttività e studio; la responsabilità dell'uso della piattaforma
+   resta dello studente. Finché non le accetta («Ho letto e accetto») la guida non
+   si chiude e il resto del pannello è inerte. L'accettazione si salva con la
+   versione del testo (`DISCLAIMER_VERSION`): aumentandola, la guida si riapre e
+   le chiede di nuovo. Lo stesso testo (`DISCLAIMER`) è in *Opzioni → Avvertenze*,
+   con la data di accettazione.
+2. **Un passo per ogni scheda del menu**, nello stesso ordine della barra
+   (`src/panel/navigation.ts`): mentre il passo ne parla, la scheda si illumina
+   nel menu in basso, che resta visibile ma inerte. Il passo *Download* spiega che
+   i file servono a studiare offline e che divulgarli è vietato, con un esempio
+   di norma (`MATERIAL_RULE`); la scheda Download ripete l'avviso in cima, in
+   forma generica.
+3. **Chiusura**, con l'interruttore «Mostra la guida all'avvio».
+
+La guida si chiude in ogni momento con «Chiudi» o Esc, e le frecce cambiano passo.
+Il punto interrogativo nell'intestazione la riapre sulla scheda in cui ci si trova.
+In *Opzioni → Guida* ci sono «Mostra la guida all'avvio» (spenta di base: dopo il
+primo utilizzo la guida non si riapre da sola) e «Rivedi la guida dall'inizio».
+Lo stato sta in `uniboostGuide` (`{ showOnStartup, accepted: { version, at } }`),
+fuori da `uniboostSettings` perché al content script non serve; «Elimina i dati
+dei corsi» non lo tocca.
+
+**Fonte del divieto.** Ogni ateneo del Gruppo Multiversity ha i propri
+regolamenti, quindi i testi rivolti allo studente parlano di «regolamenti
+d'Ateneo» in generale. Come esempio, nella fonte del passo *Download*, la guida
+cita l'unico regolamento verificato, quello di Universitas Mercatorum, senza
+attribuirlo al gruppo: art. 4, secondo comma, del «Regolamento in materia di
+disciplina degli studenti e di svolgimento degli esami di profitto in modalità
+on-line» (emanato con D.R. n. 356 del 9/07/2025):
+
+> È altresì vietato registrare, produrre o divulgare immagini o qualsiasi
+> materiale digitale, video o audio inerenti a eventi, lezioni, spazi e persone
+> relativi all'Università, senza esplicita autorizzazione degli interessati o
+> dell'Università, ad eccezione degli eventi aperti al pubblico esterno secondo
+> gli usi consentiti dalla legge.
+
+Le sanzioni vanno dall'ammonimento fino, per condotte reiterate o lesive della
+dignità dei soggetti registrati, alla sospensione da uno o più esami per una
+sessione o alla perdita delle sessioni d'esame da un mese a due anni. Il
+Contratto con lo studente 2025/2026 di Mercatorum non ha una clausola propria:
+all'art. 3.2 impegna lo studente al rispetto dei regolamenti d'Ateneo, pubblicati
+su unimercatorum.it/ateneo/documenti-ufficiali. Se il regolamento cambia, o se si
+vuole citare quello di un altro ateneo del gruppo, si aggiornano `MATERIAL_RULE`
+e il passo *Download* in `src/panel/guide.ts`.
 
 ## Agenda della didattica sincrona
 
@@ -98,8 +189,10 @@ Il riquadro «Perché seguire le lezioni live» (richiudibile, la scelta resta
 salvata) spiega formazione, confronto con i docenti e punti premiali: fino a 2
 per insegnamento, 1 dalle web conference (0,5 per ogni test di fine lezione
 superato con almeno 4 risposte su 5) e 1 dall'elaborato. Le regole vengono dai
-programmi degli insegnamenti su unimercatorum.it (modello didattico 2025-2026) e
-dalle comunicazioni d'ateneo del 2026: se cambiano, il testo sta tutto in
+programmi degli insegnamenti di Universitas Mercatorum (unimercatorum.it, modello
+didattico 2025-2026) e dalle sue comunicazioni del 2026: per gli altri atenei del
+Gruppo Multiversity non sono verificate, e la nota in fondo al riquadro avverte
+che possono variare da un ateneo all'altro. Se cambiano, il testo sta tutto in
 `SyncLessonsInfo` (`src/panel/views/AgendaView.tsx`).
 
 ## Tutor Ambra
@@ -288,3 +381,7 @@ In anteprima si può forzare lo stato di Gemini Nano da localStorage:
 `unavailable`, `disabled`, `outdated`, `unsupported` (con `available` le risposte
 sono simulate). La verifica della chiave in anteprima non usa la rete: accetta
 qualsiasi chiave e propone i modelli suggeriti.
+
+Allo stesso modo `uniboost-preview-bridge` = uno fra `no-lms`, `unsupported`,
+`not-injected` mostra il riquadro di quel collegamento mancato al posto dei dati
+finti.

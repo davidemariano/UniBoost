@@ -182,7 +182,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export const emptyState = (): LmsState => ({
   attached: false,
-  platformName: 'Universitas Mercatorum',
+  platformName: 'Gruppo Multiversity',
   courseName: '',
   lessons: [],
   scannedAt: null,

@@ -144,7 +144,7 @@ export const parseDuration = (raw: string): number | null => {
 };
 
 export const getCourseMetadata = () => {
-  const platformName = document.title ? document.title.split('-')[0].trim() : 'Universitas Mercatorum';
+  const platformName = document.title ? document.title.split('-')[0].trim() : 'Gruppo Multiversity';
   const h1 = document.querySelector(SELECTORS.courseTitle);
   const courseName = readFullText(h1) || document.title || 'Corso';
   return { platformName, courseName };

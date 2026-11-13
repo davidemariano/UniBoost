@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Informativa sulla privacy — UniBoost</title>
+    <meta
+      name="description"
+      content="Quali dati tratta l'estensione UniBoost per Google Chrome, dove li conserva e con chi li condivide."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/png" href="img/logo-256.png" />
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <body>
+    <!-- Icone Lucide (https://lucide.dev, licenza ISC). Per aggiungerne una, copia i suoi tracciati in un nuovo <symbol id="i-nome">. -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    </svg>
+    <a class="skip" href="#contenuto">Vai al contenuto</a>
+
+    <header class="site-header scrolled">
+      <div class="container">
+        <a class="brand" href="index.html">
+          <img src="img/logo-256.png" alt="" width="36" height="36" />
+          UniBoost
+        </a>
+        <a class="btn btn-sm" href="index.html" style="margin-left: auto">
+          <svg class="i" aria-hidden="true" style="transform: rotate(180deg)"><use href="#i-arrow-right" /></svg>
+          Torna alla presentazione
+        </a>
+      </div>
+    </header>
+
+    <main id="contenuto" class="container doc">
+      <h1>Informativa sulla privacy</h1>
+      <p class="updated">Ultimo aggiornamento: 12 novembre 2026</p>
+
+      <p>
+        Questa informativa descrive quali dati tratta l’estensione per Google Chrome «UniBoost – Assistente allo
+        studio universitario» (di seguito «UniBoost»), dove li conserva e con chi li condivide.
+      </p>
+
+      <div class="summary">
+        <strong>In breve</strong>
+        <ul>
+          <li>UniBoost non ha server propri: lo sviluppatore non riceve, non raccoglie e non vende alcun dato.</li>
+          <li>Niente statistiche d’uso, pubblicità o tracciamento.</li>
+          <li>I dati restano nel tuo browser, nello spazio riservato all’estensione.</li>
+          <li>
+            Dal tuo computer escono solo le richieste al portale dell’ateneo e, se colleghi la tua chiave API, quelle al
+            fornitore di intelligenza artificiale che hai scelto.
+          </li>
+        </ul>
+      </div>
+
+      <h2>Chi è lo sviluppatore</h2>
+      <p>
+        UniBoost è sviluppato da Davide Mariano, che puoi contattare attraverso il sito
+        <a href="https://www.davidemariano.it/" rel="noopener">davidemariano.it</a>. UniBoost è uno strumento
+        indipendente: non è affiliato al Gruppo Multiversity né ai suoi atenei.
+      </p>
+
+      <h2>Dati conservati nel tuo browser</h2>
+      <p>
+        UniBoost salva questi dati con l’archiviazione locale di Chrome (<code>chrome.storage.local</code>), sul tuo
+        computer. Non vengono sincronizzati con il tuo account Google né inviati allo sviluppatore.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Dato</th>
+              <th scope="col">Da dove arriva</th>
+              <th scope="col">A cosa serve</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Struttura del corso: nome, sezioni, titoli delle pillole, durate e percentuali di completamento</td>
+              <td>Pagina del corso sul portale</td>
+              <td>Schede Home e Lezioni, riproduzione in ordine, statistiche</td>
+            </tr>
+            <tr>
+              <td>Indirizzi di video, sottotitoli e dispense delle pillole</td>
+              <td>Pagine delle pillole sul portale</td>
+              <td>Lettura dei sottotitoli e download delle dispense</td>
+            </tr>
+            <tr>
+              <td>Testo dei sottotitoli delle pillole video</td>
+              <td>Server dei media del portale</td>
+              <td>Contesto per Ambra e ripasso dei test</td>
+            </tr>
+            <tr>
+              <td>Domande e opzioni dei test di fine lezione, con il ripasso preparato da Ambra</td>
+              <td>Pagina del test sul portale</td>
+              <td>Scheda Test. UniBoost non legge mai la risposta che hai selezionato.</td>
+            </tr>
+            <tr>
+              <td>Lezioni live programmate: corso, titolo, data e orari</td>
+              <td>Interfaccia (API) del portale</td>
+              <td>Scheda Agenda</td>
+            </tr>
+            <tr>
+              <td>Lezioni già esportate: identificativi e orari</td>
+              <td>Generati da UniBoost</td>
+              <td>Segnalare gli orari cambiati ed evitare doppioni nel calendario</td>
+            </tr>
+            <tr>
+              <td>Conversazioni con Ambra</td>
+              <td>Le tue domande e le risposte del modello</td>
+              <td>Riprendere la conversazione</td>
+            </tr>
+            <tr>
+              <td>Preferenze: tema, guida e data di accettazione delle avvertenze, opzioni di riproduzione e promemoria</td>
+              <td>Le tue scelte</td>
+              <td>Ricordare le impostazioni</td>
+            </tr>
+            <tr>
+              <td>Chiave API, fornitore e modello cloud (facoltativi)</td>
+              <td>Li inserisci tu in Opzioni</td>
+              <td>Inviare le domande al fornitore scelto</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Con il modello Claude, la cronologia delle ultime conversazioni resta anche nella memoria di sessione di Chrome
+        (<code>chrome.storage.session</code>), che si svuota alla chiusura del browser.
+      </p>
+
+      <h2>Dati usati senza conservarli</h2>
+      <ul>
+        <li>
+          <strong>Token di sessione del portale.</strong> Per chiedere all’API del portale le tue lezioni live, UniBoost
+          legge nella pagina del portale il token con cui hai già effettuato l’accesso. Lo usa solo per quella
+          richiesta, rivolta allo stesso portale: non lo salva, non lo registra e non lo invia a nessun altro.
+        </li>
+        <li>
+          <strong>Indirizzo della scheda attiva.</strong> Serve a capire se la scheda è il portale dell’ateneo (per
+          collegare il pannello e colorare l’icona) oppure un’altra piattaforma del Gruppo Multiversity non ancora
+          supportata. Non viene salvato né inviato.
+        </li>
+        <li>
+          <strong>Testo delle dispense.</strong> Quando chiedi qualcosa ad Ambra con il contesto della lezione, UniBoost
+          legge il testo della dispensa della pillola aperta e lo usa per quella conversazione.
+        </li>
+      </ul>
+
+      <h2>Con chi vengono condivisi</h2>
+      <h3>Il portale dell’ateneo</h3>
+      <p>
+        UniBoost lavora sulla pagina del portale che hai aperto: chiede all’API del portale le lezioni live, legge dai
+        suoi server dei media sottotitoli e dispense e scarica le dispense che richiedi, come faresti tu dal sito.
+      </p>
+
+      <h3>Il fornitore del modello cloud, solo se lo scegli</h3>
+      <p>
+        Di base Ambra usa Gemini Nano, che genera le risposte sul tuo computer: il modello lo scarica Chrome da Google,
+        secondo le regole di Chrome. Se in Opzioni colleghi la tua chiave API di Google Gemini, OpenAI o Anthropic
+        Claude, UniBoost invia a quel fornitore, e solo a quello:
+      </p>
+      <ul>
+        <li>le tue domande ad Ambra;</li>
+        <li>
+          con «Usa il contesto della lezione» attivo, la trascrizione e la dispensa della pillola aperta, alla prima
+          domanda di ogni conversazione;
+        </li>
+        <li>per il ripasso dei test, i titoli delle pillole della lezione, le loro trascrizioni e le domande del test.</li>
+      </ul>
+      <p>
+        Con Gemini e OpenAI la conversazione resta sui server del fornitore per poter proseguire il dialogo; con Claude
+        UniBoost rimanda la cronologia a ogni domanda. Si applicano le condizioni e l’informativa sulla privacy del
+        fornitore, che addebita i costi sulla tua chiave. Quando colleghi la chiave, Chrome ti chiede il permesso di
+        contattare il fornitore; quando la rimuovi, UniBoost rinuncia a quel permesso.
+      </p>
+
+      <h3>Google Calendar, solo se lo usi</h3>
+      <p>
+        Il pulsante «Aggiungi a Google Calendar» apre calendar.google.com con titolo, orari e link della lezione già
+        compilati nell’indirizzo. Il file .ics, invece, viene salvato sul tuo computer e lo importi tu.
+      </p>
+
+      <h3>Nessun altro</h3>
+      <p>
+        UniBoost non vende né cede dati a terzi, non li usa per pubblicità o profilazione e non li usa per scopi
+        diversi dalle funzioni descritte qui.
+      </p>
+
+      <h2>File scaricati</h2>
+      <p>
+        Le dispense e i file del calendario vengono salvati nella cartella Download di Chrome, nelle sottocartelle
+        UniBoost_Dispense e UniBoost_Calendario. Restano sul tuo computer: lo sviluppatore non li riceve. Le dispense
+        sono protette dal diritto d’autore e dai regolamenti d’Ateneo e servono solo al tuo studio personale.
+        UniBoost non scarica i video delle lezioni.
+      </p>
+
+      <h2>Come cancellare i dati</h2>
+      <ul>
+        <li>
+          <strong>Opzioni → Dati locali → «Elimina i dati dei corsi»</strong> cancella indirizzi dei media, elenco
+          delle dispense, sottotitoli memorizzati, conversazioni con Ambra e ripassi dei test.
+        </li>
+        <li><strong>Opzioni → Modello cloud → «Rimuovi»</strong> cancella la chiave API e il permesso per il fornitore.</li>
+        <li>
+          <strong>Disinstallando UniBoost</strong> Chrome cancella tutti i dati dell’estensione, comprese preferenze,
+          lezioni live e storico delle esportazioni.
+        </li>
+        <li>
+          Le conversazioni conservate dai fornitori cloud si gestiscono dal loro sito, secondo le loro regole.
+        </li>
+      </ul>
+
+      <h2>Permessi richiesti a Chrome</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Permesso</th>
+              <th scope="col">Perché serve</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Accesso a <code>lms.mercatorum.multiversity.click</code></td>
+              <td>
+                Leggere le pagine dei corsi, aprire le pillole e avviarne la riproduzione, leggere le domande dei test e
+                chiedere le lezioni live all’API del portale.
+              </td>
+            </tr>
+            <tr>
+              <td>Accesso a <code>video-mercatorum.multiversity.click</code> e <code>d9t931z8aeptt.cloudfront.net</code></td>
+              <td>Server dei media del portale: leggere sottotitoli e dispense e scaricare le dispense che richiedi.</td>
+            </tr>
+            <tr>
+              <td>Schede (Chrome lo descrive come «Leggere la cronologia di navigazione»)</td>
+              <td>
+                Leggere l’indirizzo della scheda attiva per collegare il pannello al portale e riconoscere le altre
+                piattaforme del gruppo; aprire e ricaricare la scheda del portale. La cronologia non viene salvata né
+                inviata.
+              </td>
+            </tr>
+            <tr>
+              <td>Download</td>
+              <td>Salvare le dispense e i file del calendario che richiedi.</td>
+            </tr>
+            <tr>
+              <td>Archiviazione</td>
+              <td>Conservare nel browser i dati descritti sopra.</td>
+            </tr>
+            <tr>
+              <td>Pannello laterale</td>
+              <td>Mostrare l’interfaccia di UniBoost accanto alla pagina.</td>
+            </tr>
+            <tr>
+              <td>
+                Facoltativi: <code>generativelanguage.googleapis.com</code>, <code>api.openai.com</code>,
+                <code>api.anthropic.com</code>
+              </td>
+              <td>Richiesti solo quando colleghi una chiave API, per contattare quel fornitore.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Sicurezza</h2>
+      <p>
+        UniBoost non contiene chiavi API né codice scaricato da internet: tutto il codice è nel pacchetto esaminato dal
+        Chrome Web Store. La chiave API che inserisci resta nell’archiviazione locale del tuo profilo Chrome, senza
+        cifratura aggiuntiva: proteggi l’accesso al computer e non collegarla su computer condivisi.
+      </p>
+
+      <h2>Conformità alle norme del Chrome Web Store</h2>
+      <p>
+        L’uso dei dati da parte di UniBoost rispetta le Norme del programma per gli sviluppatori del Chrome Web Store,
+        compresi i requisiti di uso limitato (Limited Use).
+      </p>
+
+      <h2>Modifiche a questa informativa</h2>
+      <p>
+        Se cambia il modo in cui UniBoost tratta i dati, questa pagina e la data in alto verranno aggiornate e il
+        cambiamento verrà segnalato nell’estensione prima che abbia effetto.
+      </p>
+
+      <h2>Contatti</h2>
+      <p>
+        Per domande su questa informativa scrivi attraverso
+        <a href="https://www.davidemariano.it/" rel="noopener">davidemariano.it</a>.
+      </p>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <nav aria-label="Collegamenti">
+          <a href="index.html">Presentazione</a>
+          <a href="https://www.davidemariano.it/" rel="noopener">Contatti</a>
+        </nav>
+        <p>© 2026 Davide Mariano</p>
+      </div>
+    </footer>
+  </body>
+</html>

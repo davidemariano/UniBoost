@@ -6,6 +6,20 @@
 import type { LessonDTO, LmsState, ScheduleFetch, ScheduledSession } from '../shared/types';
 import { emptyState } from '../shared/types';
 
+/**
+ * Anteprima «vetrina», per gli screenshot dello store e della pagina di
+ * presentazione (`npm run store:assets`): il pannello appare collegato a un
+ * corso, senza le etichette d'anteprima. Si attiva con
+ * localStorage.setItem('uniboost-preview-showcase', '1').
+ */
+export const isShowcase = (): boolean => {
+  try {
+    return localStorage.getItem('uniboost-preview-showcase') === '1';
+  } catch {
+    return false;
+  }
+};
+
 const MODULES: [string, string[]][] = [
   [
     '1 - Introduzione al diritto commerciale e allo statuto dell’imprenditore',
@@ -71,7 +85,7 @@ export const mockState = (): LmsState => {
   return {
     ...emptyState(),
     attached: true,
-    courseName: 'Diritto commerciale (anteprima locale)',
+    courseName: isShowcase() ? 'Diritto commerciale' : 'Diritto commerciale (anteprima locale)',
     lessons,
     scannedAt: Date.now() - 120000,
     totalDurationMs: lessons.reduce((acc, l) => acc + (l.durationMs ?? 0), 0),

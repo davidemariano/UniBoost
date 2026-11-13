@@ -13,6 +13,7 @@ import {
   contextKeyOf,
 } from '../shared/prompts';
 import { hasExtensionApis } from './bridge';
+import { isShowcase } from './mock';
 
 export {
   AMBRA_SYSTEM,
@@ -68,16 +69,22 @@ export interface AmbraRequest extends Omit<AmbraAsk, 'type'> {
   onChunk: (text: string) => void;
 }
 
-const PREVIEW_REPLY = `La misurazione è il confronto fra una grandezza e un campione di riferimento.
+// Risposta simulata, coerente con il corso finto di `mock.ts`.
+const PREVIEW_REPLY = `Per l'art. 2082 del codice civile è imprenditore chi esercita professionalmente un'attività economica organizzata al fine della produzione o dello scambio di beni o di servizi.
 
-• Il risultato si esprime con valore numerico e unità di misura.
-• L'incertezza accompagna sempre il valore e ne definisce l'attendibilità.
+• Professionalità: l'attività è abituale, anche se non esclusiva.
+• Organizzazione: l'imprenditore coordina capitale e lavoro, propri o altrui.
+• Economicità: i ricavi devono almeno coprire i costi.
 
-Questa è un'anteprima locale: su Chrome risponde il modello configurato.`;
+Vuoi qualche domanda di verifica su questi requisiti?`;
+
+const PREVIEW_NOTE = "Questa è un'anteprima locale: su Chrome risponde il modello configurato.";
 
 /** Simula lo stream fuori da Chrome, così l'anteprima resta usabile. */
 export const previewStream = async (onChunk: (text: string) => void): Promise<AmbraResult> => {
-  const words = PREVIEW_REPLY.split(' ');
+  // Nella vetrina per gli screenshot la nota d'anteprima non serve.
+  const reply = isShowcase() ? PREVIEW_REPLY : `${PREVIEW_REPLY}\n\n${PREVIEW_NOTE}`;
+  const words = reply.split(' ');
   let text = '';
   for (const word of words) {
     text += (text ? ' ' : '') + word;

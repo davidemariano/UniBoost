@@ -14,7 +14,6 @@ import {
   CalendarCheck,
   CalendarPlus,
   CalendarSync,
-  Captions,
   ChartNoAxesColumn,
   CircleCheck,
   CircleHelp,
@@ -42,7 +41,6 @@ import {
   Trash2,
   UserCheck,
   UserRound,
-  Video,
 } from 'lucide-react';
 import type { ViewId } from './navigation';
 import { NAV } from './navigation';
@@ -236,34 +234,24 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     id: 'downloads',
     ...page('downloads'),
     title: 'Studia anche offline',
-    lead: 'Salva sul computer il materiale dei tuoi corsi, così puoi studiare anche senza connessione.',
+    lead: 'Salva sul computer le dispense PDF dei tuoi corsi, così puoi studiare anche senza connessione.',
     points: [
       {
         icon: Presentation,
-        title: 'Dispense PDF',
-        text: 'di tutto il corso, con il titolo completo della sezione nel nome del file.',
-      },
-      {
-        icon: Video,
-        title: 'Video delle lezioni,',
-        text: 'ordinati in cartelle per sezione.',
-      },
-      {
-        icon: Captions,
-        title: 'Sottotitoli in testo semplice,',
-        text: 'senza timestamp: comodi per ripassare.',
+        title: 'Tutte le dispense del corso',
+        text: 'in un clic, con il titolo completo della sezione nel nome del file.',
       },
       {
         icon: FolderDown,
-        title: 'Nella cartella Download di Chrome:',
-        text: 'lascia aperta la pagina del portale finché il download non è finito.',
+        title: 'Nella cartella Download di Chrome,',
+        text: 'dentro UniBoost_Dispense.',
       },
     ],
     notice: {
       tone: 'warn',
       icon: Ban,
       title: 'Divulgare il materiale è vietato',
-      text: "Video, dispense e sottotitoli sono protetti dal diritto d'autore e servono solo al tuo studio personale: non condividerli, non pubblicarli e non caricarli su gruppi, social o siti. Divulgare senza autorizzazione materiale digitale, video o audio delle lezioni viola anche i regolamenti d'Ateneo e può portare a sanzioni disciplinari.",
+      text: "Le dispense sono protette dal diritto d'autore e servono solo al tuo studio personale: non condividerle, non pubblicarle e non caricarle su gruppi, social o siti. Divulgare senza autorizzazione materiale digitale, video o audio delle lezioni viola anche i regolamenti d'Ateneo e può portare a sanzioni disciplinari.",
       source: `Ogni ateneo del Gruppo Multiversity ha il proprio regolamento. Ad esempio, il ${MATERIAL_RULE.name} di ${MATERIAL_RULE.university} (${MATERIAL_RULE.article}, ${MATERIAL_RULE.decree}) prevede sanzioni dall'ammonimento alla perdita delle sessioni d'esame da un mese a due anni.`,
       link: { label: `Documenti ufficiali di ${MATERIAL_RULE.university}`, href: MATERIAL_RULE.url },
     },

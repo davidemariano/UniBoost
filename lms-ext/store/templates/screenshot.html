@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <title>UniBoost — screenshot per lo store (1280×800)</title>
+    <link rel="stylesheet" href="shared.css" />
+    <style>
+      body {
+        width: 1280px;
+        height: 800px;
+        background:
+          radial-gradient(circle at 78% 46%, rgba(204, 213, 174, 0.75) 0, rgba(204, 213, 174, 0) 34%),
+          radial-gradient(circle at 8% 0%, var(--cornsilk) 0, rgba(254, 250, 224, 0) 46%),
+          linear-gradient(140deg, var(--papaya) 0%, var(--canvas) 55%, var(--beige) 100%);
+      }
+
+      .wrap {
+        display: grid;
+        grid-template-columns: 1fr 360px;
+        gap: 72px;
+        align-items: center;
+        height: 100%;
+        padding: 0 120px 0 100px;
+      }
+
+      .brand {
+        font-size: 22px;
+        color: var(--brand-ink);
+      }
+
+      .brand .logo {
+        --size: 44px;
+        box-shadow: 0 0 0 1px rgba(47, 36, 24, 0.12);
+      }
+
+      .kicker {
+        margin: 44px 0 14px;
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--brand);
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 56px;
+        line-height: 1.06;
+        font-weight: 850;
+        letter-spacing: -0.025em;
+        text-wrap: balance;
+      }
+
+      .lead {
+        margin: 22px 0 0;
+        max-width: 600px;
+        font-size: 23px;
+        line-height: 1.42;
+        color: var(--ink-soft);
+        text-wrap: pretty;
+      }
+
+      ul {
+        display: grid;
+        gap: 16px;
+        margin: 34px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      li {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 21px;
+        font-weight: 650;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div>
+        <div class="brand">
+          <span class="logo"><img src="../../unireader_logo.png" alt="" /></span>
+          UniBoost
+        </div>
+        <p class="kicker" id="kicker"></p>
+        <h1 id="title"></h1>
+        <p class="lead" id="lead"></p>
+        <ul id="points"></ul>
+      </div>
+      <div class="panel">
+        <div class="panel-bar">
+          <span class="logo"><img src="../../unireader_logo.png" alt="" /></span>
+          <span class="grow">UniBoost</span>
+          <span class="x">✕</span>
+        </div>
+        <img class="shot" id="shot" alt="" />
+      </div>
+    </div>
+    <script>
+      // I testi arrivano dallo script come JSON nell'hash dell'indirizzo.
+      const data = JSON.parse(decodeURIComponent(location.hash.slice(1) || '{}'));
+      document.getElementById('kicker').textContent = data.kicker ?? '';
+      document.getElementById('title').textContent = data.title ?? '';
+      document.getElementById('lead').textContent = data.lead ?? '';
+      document.getElementById('shot').src = `../../site/img/panel-${data.panel}.webp`;
+      const check =
+        '<span class="check"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>';
+      for (const point of data.points ?? []) {
+        const li = document.createElement('li');
+        li.innerHTML = check;
+        li.append(point);
+        document.getElementById('points').append(li);
+      }
+    </script>
+  </body>
+</html>

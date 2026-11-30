@@ -7,7 +7,7 @@ import type { LmsState, LogEntry } from '../../shared/types';
 import { emptyState } from '../../shared/types';
 import type { ActiveTab } from '../bridge';
 import { hasExtensionApis, reloadTab, resolveActiveTab, sendToTab } from '../bridge';
-import { mockState } from '../mock';
+import { isShowcase, mockState } from '../mock';
 
 /** `unsupported`: la scheda è su un'altra piattaforma del Gruppo Multiversity. */
 export type BridgeStatus = 'loading' | 'no-tab' | 'no-lms' | 'unsupported' | 'not-injected' | 'ready' | 'preview';
@@ -20,6 +20,8 @@ const PREVIEW_KEY = 'uniboost-preview-bridge';
 const PREVIEW_STATUSES: BridgeStatus[] = ['no-lms', 'unsupported', 'not-injected'];
 
 const previewStatus = (): BridgeStatus => {
+  // Vetrina per gli screenshot: dati finti, ma con il badge «collegato».
+  if (isShowcase()) return 'ready';
   try {
     const forced = localStorage.getItem(PREVIEW_KEY) as BridgeStatus | null;
     return forced && PREVIEW_STATUSES.includes(forced) ? forced : 'preview';

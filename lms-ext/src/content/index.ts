@@ -85,6 +85,15 @@ const watchWarningModal = () => {
 };
 
 const handle = async (command: PanelCommand): Promise<CommandResult> => {
+  // Video e sottotitoli: solo build personale, dalle funzioni da console del
+  // pannello (src/panel/console-tools.ts). Nella build per lo store il blocco
+  // sparisce, e con lui harvestAndDownload.
+  if (__MEDIA_TOOLS__ && command.type === 'HARVEST_MEDIA') {
+    clearCancel();
+    runInBackground('Download media', () => harvestAndDownload(command.media));
+    return { ok: true, state: snapshot() };
+  }
+
   switch (command.type) {
     case 'PING':
       return { ok: true, state: snapshot() };
@@ -125,10 +134,6 @@ const handle = async (command: PanelCommand): Promise<CommandResult> => {
     case 'DOWNLOAD_SLIDES':
       clearCancel();
       await downloadSlides();
-      return { ok: true, state: snapshot() };
-    case 'HARVEST_MEDIA':
-      clearCancel();
-      runInBackground('Download media', () => harvestAndDownload(command.media));
       return { ok: true, state: snapshot() };
     case 'CANCEL_TASK':
       requestCancel();

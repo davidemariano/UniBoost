@@ -1,0 +1,123 @@
+/* Modelli delle immagini per il Chrome Web Store e per la pagina di
+   presentazione. Li fotografa `npm run store:assets`: stessa palette del
+   pannello (src/panel/styles.css). */
+
+:root {
+  --canvas: #f6e6c4;
+  --surface: #fefae0;
+  --line: #edd7b4;
+  --ink: #2f2418;
+  --ink-soft: #604a34;
+  --brand: #6d4c2c;
+  --brand-ink: #51381f;
+  --brand-soft: #f4e1bf;
+  --play: #57642b;
+  --tea: #ccd5ae;
+  --beige: #e9edc9;
+  --cornsilk: #fefae0;
+  --papaya: #faedcd;
+  --bronze: #d4a373;
+  --font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* Tessera del logo ritagliata da unireader_logo.png (1024 px): la tessera
+   bianca occupa 205–818 px, con angoli di circa 135 px. */
+.logo {
+  --size: 64px;
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  flex: none;
+  overflow: hidden;
+  border-radius: 22%;
+  background: #fff;
+}
+
+.logo img {
+  position: absolute;
+  width: calc(var(--size) * 1024 / 614);
+  height: auto;
+  left: calc(var(--size) * -205 / 614);
+  top: calc(var(--size) * -205 / 614);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* Pannello laterale di Chrome: barra del browser + cattura del pannello. */
+.panel {
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px rgba(47, 36, 24, 0.1),
+    0 28px 60px -12px rgba(47, 36, 24, 0.38);
+}
+
+.panel-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  background: #ffffff;
+  border-bottom: 1px solid #e7e2d8;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3c4043;
+}
+
+.panel-bar .logo {
+  --size: 18px;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.panel-bar .grow {
+  flex: 1;
+}
+
+.panel-bar .x {
+  font-size: 15px;
+  color: #5f6368;
+}
+
+.panel img.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.check {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--play);
+  color: #fff;
+}

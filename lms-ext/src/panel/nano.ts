@@ -10,6 +10,7 @@ import { toPlainText } from '../shared/plain-text';
 import type { AmbraResult } from './ai';
 import { previewStream } from './ai';
 import { hasExtensionApis } from './bridge';
+import { isShowcase } from './mock';
 
 /** Prima versione di Chrome con la Prompt API stabile nelle estensioni. */
 export const NANO_MIN_CHROME = 138;
@@ -367,7 +368,11 @@ const openChat = async (
 export const askNano = async (ask: NanoAsk): Promise<NanoResult> => {
   const api = getApi();
   if (!api) {
-    if (!hasExtensionApis()) return previewStream(ask.onChunk);
+    if (!hasExtensionApis()) {
+      const reply = await previewStream(ask.onChunk);
+      // Vetrina: la nota sotto la chat riporta il materiale che Nano legge di solito.
+      return isShowcase() ? { ...reply, system: { text: '', transcript: 'partial', pdf: 'full' } } : reply;
+    }
     return { text: '', error: 'Gemini Nano non è disponibile in questo Chrome.' };
   }
 

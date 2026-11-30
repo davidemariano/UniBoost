@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <title>UniBoost — icona</title>
+    <link rel="stylesheet" href="shared.css" />
+    <style>
+      /* Sfondo trasparente: lo script lo cattura con lo sfondo di pagina azzerato. */
+      html,
+      body {
+        background: transparent;
+      }
+
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Bordo sottile sopra l'immagine: definisce la tessera bianca su fondo bianco. */
+      .logo.outlined::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 1px rgba(47, 36, 24, 0.12);
+      }
+    </style>
+  </head>
+  <body>
+    <span class="logo" id="logo"><img src="../../unireader_logo.png" alt="" /></span>
+    <script>
+      // { size: lato dell'immagine, pad: margine trasparente, outline: bordo sottile }
+      const data = JSON.parse(decodeURIComponent(location.hash.slice(1) || '{}'));
+      const size = data.size ?? 128;
+      const pad = data.pad ?? 0;
+      document.body.style.width = document.body.style.height = `${size}px`;
+      const logo = document.getElementById('logo');
+      logo.style.setProperty('--size', `${size - pad * 2}px`);
+      if (data.outline) logo.classList.add('outlined');
+    </script>
+  </body>
+</html>

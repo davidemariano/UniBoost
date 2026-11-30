@@ -1,7 +1,7 @@
 .DS_Store
-slides_downloader/mercatorum_pdfs
-slides_downloader/slides.txt
-videos_downloader/mercatorum_videos
+# Downloader locali: mai nel repository
+slides_downloader/
+videos_downloader/
 .claude
 *.txt
 *.zip

@@ -1,4 +1,7 @@
 // ─── Download di dispense, video e sottotitoli ───────────────────────────────
+// Le dispense partono dalla scheda Download. Video e sottotitoli
+// (harvestAndDownload) solo nella build personale, dalla console del pannello:
+// la build per lo store non li include (vedi __MEDIA_TOOLS__ in content/index.ts).
 
 import { MEDIA_READY_MS, readCurrentMedia, sanitizeSegment, sleep } from './dom';
 import { vttToPlainText } from './vtt';

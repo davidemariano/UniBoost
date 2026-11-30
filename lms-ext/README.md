@@ -71,11 +71,10 @@ la velocità dei video, e podcast e flashcard si fanno con Gemini Notebook.
 ## Tutto gratuito
 
 Non c'è più una licenza: scansione e riproduzione automatica, lezioni, agenda,
-download di dispense, video e sottotitoli, scheda Test e tutor Ambra sono
-disponibili per tutti, senza lucchetti né inviti all'acquisto. Il service worker
-non controlla più nulla prima dei download; al primo avvio dopo l'aggiornamento
-cancella dallo storage `is_premium` e `lemon_license` lasciati dalle versioni
-precedenti.
+download delle dispense, scheda Test e tutor Ambra sono disponibili per tutti,
+senza lucchetti né inviti all'acquisto. Il service worker non controlla più
+nulla prima dei download; al primo avvio dopo l'aggiornamento cancella dallo
+storage `is_premium` e `lemon_license` lasciati dalle versioni precedenti.
 
 L'unica scelta riguarda il modello di Ambra: di base **Gemini Nano**, sul
 computer dello studente e senza costi; in alternativa un **modello cloud** con
@@ -363,8 +362,9 @@ chiaro, bruno quasi nero in quello scuro): ogni coppia testo/fondo resta sopra
 
 ```bash
 npm install
-npm run dev     # anteprima della UI a 400px, con dati finti (nessuna API Chrome)
-npm run build   # genera dist/ con manifest, panel, content script e worker
+npm run dev           # anteprima della UI a 400px, con dati finti (nessuna API Chrome)
+npm run build         # build personale in dist/: manifest, panel, content script e worker
+npm run build:store   # build per il Chrome Web Store in dist-store/ (la usa npm run package)
 npm run lint
 ```
 
@@ -372,6 +372,33 @@ Per provarla in Chrome: `chrome://extensions` → *Modalità sviluppatore* →
 *Carica estensione non pacchettizzata* → cartella `dist/`. Il clic sull'icona
 apre il pannello laterale; se la pagina dell'LMS era già aperta prima
 dell'installazione, il panel chiede di ricaricarla.
+
+### Video e sottotitoli: solo dalla console della build personale
+
+La scheda Download offre solo le dispense PDF. Il download di video e
+sottotitoli resta nella build personale (`dist/` e `npm run dev`), senza
+pulsanti: si avvia dalla console del pannello.
+
+1. Apri un corso sul portale, apri il pannello ed esegui la scansione delle pillole.
+2. Clic destro nel pannello → *Ispeziona* → scheda *Console*.
+3. `scaricaVideo()` salva i video in `Download/Media_Corsi/<Sezione>/<Pillola>.mp4`;
+   `scaricaSottotitoli()` salva nelle stesse cartelle i sottotitoli in testo
+   semplice (`.txt`, oppure il `.vtt` originale se la conversione non riesce).
+
+Se mancano i link dei media, il content script apre le pillole una per una per
+raccoglierli: la pagina del portale va lasciata aperta. Avanzamento e «Annulla»
+compaiono nella scheda Download. Le funzioni sono in
+`src/panel/console-tools.ts`, le installa `src/panel/main.tsx` e usano il comando
+`HARVEST_MEDIA`.
+
+La build per lo store (`npm run package`, cioè `vite build --mode store`) non
+le contiene. `__MEDIA_TOOLS__` (`define` in `vite.config.ts`) lì vale `false`:
+spariscono l'installazione delle funzioni e il ramo `HARVEST_MEDIA` del content
+script, con `harvestAndDownload`. `scripts/package.mjs` si ferma se nel
+pacchetto trova `scaricaVideo`, `scaricaSottotitoli`, `HARVEST_MEDIA` o
+`Media_Corsi`. Togliere solo i pulsanti non basterebbe: le norme dello store
+vietano di facilitare il download non autorizzato di contenuti protetti da
+copyright e anche di nascondere funzioni nel pacchetto.
 
 Nel codice non c'è nessuna chiave: il modello cloud usa quella che lo studente
 inserisce in Opzioni. Il file `.env` non serve più.
@@ -385,3 +412,38 @@ qualsiasi chiave e propone i modelli suggeriti.
 Allo stesso modo `uniboost-preview-bridge` = uno fra `no-lms`, `unsupported`,
 `not-injected` mostra il riquadro di quel collegamento mancato al posto dei dati
 finti.
+
+`uniboost-preview-showcase` = `1` è la «vetrina» usata per gli screenshot: badge
+«collegato», corso senza l'etichetta d'anteprima, risposta simulata di Ambra
+senza la nota finale e con la nota sul contesto letto (`isShowcase` in
+`src/panel/mock.ts`).
+
+## Pubblicazione sul Chrome Web Store
+
+```bash
+npm run package        # build per lo store (dist-store/) + release/uniboost-<versione>.zip
+npm run store:assets   # rifà catture del pannello, screenshot e immagini promozionali
+```
+
+Lo zip si fa sempre con `npm run package`, mai da `dist/`, la build personale
+con le funzioni da console. Per provare la versione dello store, carica
+`dist-store/` come estensione non pacchettizzata, dopo aver disattivato quella
+personale: due copie attive si contenderebbero la pagina del portale.
+
+- **`store/`**: testi per la dashboard (`listing.md`), icona, screenshot
+  1280×800, tile promozionali e la procedura passo passo (`store/README.md`),
+  compresi i rischi di revisione.
+- **`site/`**: pagina di presentazione (`index.html`) e informativa sulla
+  privacy (`privacy.html`), statiche e senza risorse esterne, da pubblicare
+  online prima dell'invio. Dopo il primo caricamento del pacchetto va impostato
+  `STORE_URL` in fondo a `index.html`. Le icone sono di Lucide, inserite nella
+  pagina come sprite SVG.
+- **`scripts/store-assets.mjs`** avvia l'anteprima in modalità vetrina con
+  Gemini Nano «pronto», nasconde la Prompt API (Chrome la espone anche alle
+  pagine: Ambra chiederebbe il modello vero e Chrome lo scaricherebbe), fotografa
+  ogni scheda in tema chiaro e scuro con Chrome headless e compone le immagini
+  dai modelli in `store/templates/`.
+
+Se cambiano i dati trattati o i permessi, vanno aggiornati insieme
+`site/privacy.html`, le pratiche sulla privacy nella dashboard e, dal 2026, un
+avviso nell'estensione prima che il cambiamento abbia effetto.

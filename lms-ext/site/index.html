@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>UniBoost — Assistente allo studio universitario per Google Chrome</title>
+    <meta
+      name="description"
+      content="Estensione gratuita per Google Chrome che affianca il portale dei corsi di Universitas Mercatorum: pillole in ordine, lezioni live nel calendario, ripasso dei test e la tutor IA Ambra."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fbf4e2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#15100b" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" href="img/logo-256.png" />
+    <link rel="apple-touch-icon" href="img/logo-256.png" />
+    <!-- Anteprima per i social: quando la pagina è online, sostituisci og:image con l'indirizzo assoluto
+         (es. https://www.tuosito.it/uniboost/img/og-1200x630.png) e aggiungi og:url. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="it_IT" />
+    <meta property="og:title" content="UniBoost — Assistente allo studio universitario" />
+    <meta
+      property="og:description"
+      content="Pillole in ordine, lezioni live nel calendario e una tutor IA, nel pannello laterale di Chrome. Gratis, senza account."
+    />
+    <meta property="og:image" content="img/og-1200x630.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <body>
+    <!-- Icone Lucide (https://lucide.dev, licenza ISC). Per aggiungerne una, copia i suoi tracciati in un nuovo <symbol id="i-nome">. -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+      <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/></symbol>
+      <symbol id="i-book-open-check" viewBox="0 0 24 24"><path d="M12 21V7"/><path d="m16 12 2 2 4-4"/><path d="M22 6V4a1 1 0 0 0-1-1h-5a4 4 0 0 0-4 4 4 4 0 0 0-4-4H3a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h6a3 3 0 0 1 3 3 3 3 0 0 1 3-3h6a1 1 0 0 0 1-1v-1.3"/></symbol>
+      <symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+      <symbol id="i-calendar-check" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol>
+      <symbol id="i-calendar-days" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></symbol>
+      <symbol id="i-calendar-plus" viewBox="0 0 24 24"><path d="M16 19h6"/><path d="M16 2v4"/><path d="M19 16v6"/><path d="M21 12.598V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.5"/><path d="M3 10h18"/><path d="M8 2v4"/></symbol>
+      <symbol id="i-calendar-sync" viewBox="0 0 24 24"><path d="M11 10v4h4"/><path d="m11 14 1.535-1.605a5 5 0 0 1 8 1.5"/><path d="M16 2v4"/><path d="m21 18-1.535 1.605a5 5 0 0 1-8-1.5"/><path d="M21 22v-4h-4"/><path d="M21 8.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4.3"/><path d="M3 10h4"/><path d="M8 2v4"/></symbol>
+      <symbol id="i-captions" viewBox="0 0 24 24"><rect width="18" height="14" x="3" y="5" rx="2" ry="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/></symbol>
+      <symbol id="i-chart-no-axes-column" viewBox="0 0 24 24"><path d="M5 21v-6"/><path d="M12 21V3"/><path d="M19 21V9"/></symbol>
+      <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+      <symbol id="i-circle-question-mark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+      <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
+      <symbol id="i-cpu" viewBox="0 0 24 24"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+      <symbol id="i-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+      <symbol id="i-folder-down" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 10v6"/><path d="m15 13-3 3-3-3"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+      <symbol id="i-handshake" viewBox="0 0 24 24"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></symbol>
+      <symbol id="i-hard-drive" viewBox="0 0 24 24"><path d="M10 16h.01"/><path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M21.946 12.013H2.054"/><path d="M6 16h.01"/></symbol>
+      <symbol id="i-key-round" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+      <symbol id="i-landmark" viewBox="0 0 24 24"><path d="M10 18v-7"/><path d="M11.12 2.198a2 2 0 0 1 1.76.006l7.866 3.847c.476.233.31.949-.22.949H3.474c-.53 0-.695-.716-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></symbol>
+      <symbol id="i-layout-dashboard" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+      <symbol id="i-list-tree" viewBox="0 0 24 24"><path d="M8 5h13"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="M3 10a2 2 0 0 0 2 2h3"/><path d="M3 5v12a2 2 0 0 0 2 2h3"/></symbol>
+      <symbol id="i-message-circle-question-mark" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+      <symbol id="i-presentation" viewBox="0 0 24 24"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></symbol>
+      <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+      <symbol id="i-server-off" viewBox="0 0 24 24"><path d="M7 2h13a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-5"/><path d="M10 10 2.5 2.5C2 2 2 2.5 2 5v3a2 2 0 0 0 2 2h6z"/><path d="M22 17v-1a2 2 0 0 0-2-2h-1"/><path d="M4 14a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h16.5l1-.5.5.5-8-8H4z"/><path d="M6 18h.01"/><path d="m2 2 20 20"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+      <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></symbol>
+      <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+      <symbol id="i-user-check" viewBox="0 0 24 24"><path d="m16 11 2 2 4-4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    </svg>
+    <a class="skip" href="#contenuto">Vai al contenuto</a>
+
+    <header class="site-header" id="top">
+      <div class="container">
+        <a class="brand" href="#top">
+          <img src="img/logo-256.png" alt="" width="36" height="36" />
+          UniBoost
+        </a>
+        <nav class="site-nav" aria-label="Sezioni della pagina">
+          <a href="#funzioni">Funzioni</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#uso-responsabile">Uso responsabile</a>
+          <a href="#domande">Domande</a>
+        </nav>
+        <a class="btn btn-primary btn-sm" href="#installa" data-store-link>Aggiungi a Chrome</a>
+      </div>
+    </header>
+
+    <main id="contenuto">
+      <!-- ─── Apertura ─────────────────────────────────────────────────────── -->
+      <section class="hero">
+        <div class="container">
+          <div>
+            <p class="kicker">
+              <svg class="i" aria-hidden="true"><use href="#i-puzzle" /></svg>
+              Estensione gratuita per Google Chrome
+            </p>
+            <h1>Il tuo corso online, più semplice da seguire</h1>
+            <p class="lead">
+              UniBoost lavora nel pannello laterale di Chrome, accanto al portale dell’ateneo: legge il corso, avvia le
+              pillole nell’ordine giusto, porta le lezioni live nel tuo calendario e ti affianca Ambra, una tutor IA che
+              conosce la lezione.
+            </p>
+            <div class="actions">
+              <a class="btn btn-primary" href="#installa" data-store-link>
+                <svg class="i" aria-hidden="true"><use href="#i-download" /></svg>
+                Aggiungi a Chrome
+              </a>
+              <a class="btn" href="#funzioni">Scopri le funzioni</a>
+            </div>
+            <ul class="facts">
+              <li><svg class="i" aria-hidden="true"><use href="#i-circle-check" /></svg>Gratis, tutto incluso</li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-circle-check" /></svg>Nessun account</li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-circle-check" /></svg>I dati restano nel tuo browser</li>
+            </ul>
+            <p class="note">
+              Per i corsi di Universitas Mercatorum (Gruppo Multiversity). Strumento indipendente, non affiliato
+              all’ateneo.
+            </p>
+          </div>
+          <div class="hero-art">
+            <figure class="frame" style="margin: 0">
+              <div class="frame-bar" aria-hidden="true">
+                <img src="img/logo-256.png" alt="" />
+                <span>UniBoost</span>
+                <svg class="i"><use href="#i-x" /></svg>
+              </div>
+              <picture>
+                <source srcset="img/panel-tutor-dark.webp" media="(prefers-color-scheme: dark)" />
+                <img
+                  src="img/panel-tutor.webp"
+                  width="400"
+                  height="760"
+                  fetchpriority="high"
+                  alt="Il pannello di UniBoost accanto al corso di Diritto commerciale: Ambra risponde a una domanda sull’articolo 2082 del codice civile, usando trascrizione e dispensa della lezione."
+                />
+              </picture>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── Come funziona ────────────────────────────────────────────────── -->
+      <section class="section section-alt" aria-labelledby="come-funziona">
+        <div class="container">
+          <div class="section-head">
+            <p class="kicker">Come funziona</p>
+            <h2 id="come-funziona">Pronto in tre passi</h2>
+            <p>Nessuna registrazione e niente da configurare: basta il tuo accesso al portale dell’ateneo.</p>
+          </div>
+          <ol class="steps">
+            <li>
+              <h3>Aggiungi UniBoost a Chrome</h3>
+              <p>Dal Chrome Web Store, gratis. Fissa l’icona nella barra dal menu Estensioni, per averla sempre a portata.</p>
+            </li>
+            <li>
+              <h3>Apri il tuo corso sul portale</h3>
+              <p>Entra con il tuo account, come sempre, e apri la pagina di un corso.</p>
+            </li>
+            <li>
+              <h3>Clicca l’icona di UniBoost</h3>
+              <p>
+                Il pannello si apre accanto alla pagina e si collega da solo. Parti dalla scheda Home con «Scansiona le
+                pillole»: una breve guida ti accompagna la prima volta.
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ─── Funzioni ─────────────────────────────────────────────────────── -->
+      <section class="section" id="funzioni" aria-labelledby="funzioni-titolo">
+        <div class="container">
+          <div class="section-head">
+            <p class="kicker">Funzioni</p>
+            <h2 id="funzioni-titolo">Tutto quello che serve per studiare, in un pannello</h2>
+            <p>Sette schede, una per ogni momento dello studio. Tutte gratuite, senza lucchetti né abbonamenti.</p>
+          </div>
+
+          <div class="features">
+            <article class="feature">
+              <div>
+                <span class="tag"><svg class="i" aria-hidden="true"><use href="#i-layout-dashboard" /></svg>Home</span>
+                <h3>Il tuo corso a colpo d’occhio</h3>
+                <p class="lead">
+                  Premi «Scansiona le pillole»: UniBoost apre le sezioni del corso e ne legge titoli, durate e
+                  completamento. Da lì partono tutte le altre schede.
+                </p>
+                <ul class="checks">
+                  <li>
+                    <svg class="i" aria-hidden="true"><use href="#i-play" /></svg>
+                    <span><strong>Avvia lo studio:</strong> le pillole partono una dopo l’altra, nell’ordine del corso. Scegli se riprodurle tutte, solo quelle da completare o solo i video.</span>
+                  </li>
+                  <li>
+                    <svg class="i" aria-hidden="true"><use href="#i-chart-no-axes-column" /></svg>
+                    <span><strong>Statistiche della materia:</strong> durata totale, tempo che ti resta e avanzamento del corso.</span>
+                  </li>
+                  <li>
+                    <svg class="i" aria-hidden="true"><use href="#i-activity" /></svg>
+                    <span><strong>Registro attività:</strong> vedi in tempo reale cosa sta facendo UniBoost sulla pagina.</span>
+                  </li>
+                </ul>
+                <p class="notice tip">
+                  <svg class="i" aria-hidden="true"><use href="#i-shield-check" /></svg>
+                  <span>I test di fine lezione vengono saltati: li sostieni tu.</span>
+                </p>
+              </div>
+              <div class="feature-art">
+                <figure class="frame" style="margin: 0">
+                  <div class="frame-bar" aria-hidden="true"><img src="img/logo-256.png" alt="" /><span>UniBoost</span><svg class="i"><use href="#i-x" /></svg></div>
+                  <picture>
+                    <source srcset="img/panel-home-dark.webp" media="(prefers-color-scheme: dark)" />
+                    <img src="img/panel-home.webp" width="400" height="760" loading="lazy" decoding="async" alt="Scheda Home: scansione del corso, scelta delle pillole da riprodurre, pulsante «Avvia studio» e statistiche." />
+                  </picture>
+                </figure>
+              </div>
+            </article>
+
+            <article class="feature">
+              <div>
+                <span class="tag"><svg class="i" aria-hidden="true"><use href="#i-list-tree" /></svg>Lezioni</span>
+                <h3>Tutte le pillole, sezione per sezione</h3>
+                <p class="lead">L’elenco completo del corso, con i titoli per intero e lo stato di ogni pillola.</p>
+                <ul class="checks">
+                  <li>
+                    <svg class="i" aria-hidden="true"><use href="#i-search" /></svg>
+                    <span><strong>Cerca e filtra:</strong> trova una pillola per titolo o sezione, oppure mostra solo quelle da completare, i video o i test.</span>
+                  </li>
+                  <li>
+                    <svg class="i" aria-hidden="true"><use href="#i-external-link" /></svg>
+                    <span><strong>Apri una pillola</strong> sul portale con un clic, senza cercarla tra le sezioni.</span>
+                  </li>
+                  <li>
+                    <svg class="i" aria-hidden="true"><use href="#i-play" /></svg>
+                    <span><strong>Riparti da dove vuoi:</strong> il pulsante verde avvia la riproduzione proprio da quella pillola.</span>
+                  </li>
+                </ul>
+              </div>
+              <div class="feature-art">
+                <figure class="frame" style="margin: 0">
+                  <div class="frame-bar" aria-hidden="true"><img src="img/logo-256.png" alt="" /><span>UniBoost</span><svg class="i"><use href="#i-x" /></svg></div>
+                  <picture>
+                    <source srcset="img/panel-lessons-dark.webp" media="(prefers-color-scheme: dark)" />
+                    <img src="img/panel-lessons.webp" width="400" height="760" loading="lazy" decoding="async" alt="Scheda Lezioni: ricerca, filtri e pillole della prima sezione con percentuale di completamento e durata." />
+                  </picture>
+                </figure>
+              </div>
+            </article>
+
+            <article class="feature">
+              <div>
+                <span class="tag"><svg class="i" aria-hidden="true"><use href="#i-calendar-days" /></svg>Agenda</span>
+                <h3>Le lezioni live nel tuo calendario</h3>
+                <p class="lead">Raccoglie le lezioni di didattica sincrona programmate in tutti i tuoi corsi.</p>
+                <ul class="checks">
+                  <li>
+                    <svg class="i" aria-hidden="true"><use href="#i-calendar-sync" /></svg>
+                    <span><strong>Recupera le lezioni programmate,</strong> filtrale per corso e per periodo e scegli quali esportare: niente parte da solo.</span>
+                  </li>
+                  <li>
+                    <svg class="i" aria-hidden="true"><use href="#i-download" /></svg>
+                    <span><strong>Un file .ics</strong> per Google Calendar, Calendario di Apple o Outlook, con i promemoria che preferisci.</span>
+                  </li>
+                  <li>
+                    <svg class="i" aria-hidden="true"><use href="#i-calendar-check" /></svg>
+                    <span><strong>Niente doppioni:</strong> UniBoost ricorda le lezioni esportate e segnala gli orari cambiati; riesportando, il calendario aggiorna l’evento.</span>
+                  </li>
+                  <li>
+                    <svg class="i" aria-hidden="true"><use href="#i-calendar-plus" /></svg>
+                    <span><strong>Una lezione sola?</strong> Aggiungila a Google Calendar dal pulsante sulla sua riga.</span>
+                  </li>
+                </ul>
+              </div>
+              <div class="feature-art">
+                <figure class="frame" style="margin: 0">
+                  <div class="frame-bar" aria-hidden="true"><img src="img/logo-256.png" alt="" /><span>UniBoost</span><svg class="i"><use href="#i-x" /></svg></div>
+                  <picture>
+                    <source srcset="img/panel-agenda-dark.webp" media="(prefers-color-scheme: dark)" />
+                    <img src="img/panel-agenda.webp" width="400" height="760" loading="lazy" decoding="async" alt="Scheda Agenda: lezioni live di novembre selezionate e pulsante per scaricare il file .ics con i promemoria." />
+                  </picture>
+                </figure>
+              </div>
+            </article>
+
+            <article class="feature">
+              <div>
+                <span class="tag"><svg class="i" aria-hidden="true"><use href="#i-book-open-check" /></svg>Test</span>
+                <h3>Preparati al test di fine lezione</h3>
+                <p class="lead">
+                  Scegli una lezione: Ambra apre il test, ne legge le domande e ti prepara un ripasso di tutta la lezione,
+                  basato sulle trascrizioni delle sue pillole.
+                </p>
+                <ul class="checks">
+                  <li>
+                    <svg class="i" aria-hidden="true"><use href="#i-sparkles" /></svg>
+                    <span><strong>Un ripasso mirato</strong> che copre i concetti necessari per rispondere.</span>
+                  </li>
+                  <li>
+                    <svg class="i" aria-hidden="true"><use href="#i-message-circle-question-mark" /></svg>
+                    <span><strong>Approfondisci</strong> con altre domande, quando qualcosa non ti è chiaro.</span>
+                  </li>
+                  <li>
+                    <svg class="i" aria-hidden="true"><use href="#i-captions" /></svg>
+                    <span><strong>La prima volta</strong> UniBoost memorizza i sottotitoli della materia: può volerci qualche minuto, poi è immediato.</span>
+                  </li>
+                </ul>
+                <p class="notice tip">
+                  <svg class="i" aria-hidden="true"><use href="#i-shield-check" /></svg>
+                  <span><strong>Il test lo sostieni tu.</strong> Ambra non indica mai l’opzione corretta.</span>
+                </p>
+              </div>
+              <div class="feature-art">
+                <figure class="frame" style="margin: 0">
+                  <div class="frame-bar" aria-hidden="true"><img src="img/logo-256.png" alt="" /><span>UniBoost</span><svg class="i"><use href="#i-x" /></svg></div>
+                  <picture>
+                    <source srcset="img/panel-test-dark.webp" media="(prefers-color-scheme: dark)" />
+                    <img src="img/panel-test.webp" width="400" height="760" loading="lazy" decoding="async" alt="Scheda Test: le lezioni del corso, ognuna con il pulsante «Preparami al test»." />
+                  </picture>
+                </figure>
+              </div>
+            </article>
+
+            <article class="feature">
+              <div>
+                <span class="tag"><svg class="i" aria-hidden="true"><use href="#i-bot" /></svg>Ambra</span>
+                <h3>Ambra, la tutor che conosce la lezione</h3>
+                <p class="lead">
+                  Chiedile chiarimenti, riassunti o domande di verifica sulla pillola che stai guardando: con «Usa il
+                  contesto della lezione» legge trascrizione e dispensa.
+                </p>
+                <ul class="checks">
+                  <li>
+                    <svg class="i" aria-hidden="true"><use href="#i-cpu" /></svg>
+                    <span><strong>Gemini Nano, di base:</strong> integrato in Chrome, gratuito, risponde dal tuo computer. La prima volta si attiva con un clic.</span>
+                  </li>
+                  <li>
+                    <svg class="i" aria-hidden="true"><use href="#i-cloud" /></svg>
+                    <span><strong>Oppure un modello cloud:</strong> collega la tua chiave Gemini, OpenAI o Claude. Domande e materiali vanno al fornitore che scegli, che addebita i costi.</span>
+                  </li>
+                </ul>
+                <p class="notice tip">
+                  <svg class="i" aria-hidden="true"><use href="#i-circle-question-mark" /></svg>
+                  <span>Come ogni intelligenza artificiale, Ambra può sbagliare: confronta le risposte con il materiale del corso.</span>
+                </p>
+              </div>
+              <div class="feature-art">
+                <figure class="frame" style="margin: 0">
+                  <div class="frame-bar" aria-hidden="true"><img src="img/logo-256.png" alt="" /><span>UniBoost</span><svg class="i"><use href="#i-x" /></svg></div>
+                  <picture>
+                    <source srcset="img/panel-tutor-dark.webp" media="(prefers-color-scheme: dark)" />
+                    <img src="img/panel-tutor.webp" width="400" height="760" loading="lazy" decoding="async" alt="Scheda Ambra: una domanda sull’articolo 2082 del codice civile e la risposta della tutor, scritta con Gemini Nano." />
+                  </picture>
+                </figure>
+              </div>
+            </article>
+
+            <article class="feature">
+              <div>
+                <span class="tag"><svg class="i" aria-hidden="true"><use href="#i-download" /></svg>Download</span>
+                <h3>Studia anche offline</h3>
+                <p class="lead">Salva sul computer le dispense PDF dei tuoi corsi, per studiare anche senza connessione.</p>
+                <ul class="checks">
+                  <li>
+                    <svg class="i" aria-hidden="true"><use href="#i-presentation" /></svg>
+                    <span><strong>Tutte le dispense del corso</strong> in un clic, con il titolo completo della sezione nel nome del file.</span>
+                  </li>
+                  <li>
+                    <svg class="i" aria-hidden="true"><use href="#i-folder-down" /></svg>
+                    <span><strong>Nella cartella Download di Chrome,</strong> dentro UniBoost_Dispense.</span>
+                  </li>
+                </ul>
+                <p class="notice">
+                  <svg class="i" aria-hidden="true"><use href="#i-ban" /></svg>
+                  <span>
+                    <strong>Solo per il tuo studio personale.</strong> Le dispense sono protette dal diritto d’autore e
+                    dai regolamenti d’Ateneo: non condividerle e non pubblicarle.
+                  </span>
+                </p>
+              </div>
+              <div class="feature-art">
+                <figure class="frame" style="margin: 0">
+                  <div class="frame-bar" aria-hidden="true"><img src="img/logo-256.png" alt="" /><span>UniBoost</span><svg class="i"><use href="#i-x" /></svg></div>
+                  <picture>
+                    <source srcset="img/panel-downloads-dark.webp" media="(prefers-color-scheme: dark)" />
+                    <img src="img/panel-downloads.webp" width="400" height="760" loading="lazy" decoding="async" alt="Scheda Download: avviso sull’uso personale del materiale e pulsante per scaricare le dispense PDF del corso." />
+                  </picture>
+                </figure>
+              </div>
+            </article>
+          </div>
+
+          <div class="themes">
+            <div>
+              <span class="tag"><svg class="i" aria-hidden="true"><use href="#i-settings" /></svg>Opzioni</span>
+              <h3 style="font-size: clamp(1.7rem, 3vw, 2.25rem); font-weight: 850">Su misura per te</h3>
+              <ul class="checks">
+                <li>
+                  <svg class="i" aria-hidden="true"><use href="#i-moon" /></svg>
+                  <span><strong>Tema chiaro, scuro</strong> o come il sistema.</span>
+                </li>
+                <li>
+                  <svg class="i" aria-hidden="true"><use href="#i-circle-question-mark" /></svg>
+                  <span><strong>Una guida per ogni scheda:</strong> il punto interrogativo in alto la apre su quella in cui ti trovi.</span>
+                </li>
+                <li>
+                  <svg class="i" aria-hidden="true"><use href="#i-trash-2" /></svg>
+                  <span><strong>Dati locali:</strong> link, dispense, sottotitoli e conversazioni restano nel tuo browser e li elimini quando vuoi.</span>
+                </li>
+              </ul>
+            </div>
+            <div class="theme-pair">
+              <img src="img/panel-settings.webp" width="400" height="760" loading="lazy" decoding="async" alt="Scheda Opzioni in tema chiaro: modello di Ambra e modello cloud facoltativo." />
+              <img src="img/panel-home-dark.webp" width="400" height="760" loading="lazy" decoding="async" alt="La scheda Home in tema scuro." />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── Privacy ──────────────────────────────────────────────────────── -->
+      <section class="section section-alt" id="privacy" aria-labelledby="privacy-titolo">
+        <div class="container">
+          <div class="section-head">
+            <p class="kicker">Privacy</p>
+            <h2 id="privacy-titolo">I tuoi dati restano nel tuo browser</h2>
+            <p>UniBoost non ha server propri: non raccoglie, non vende e non condivide i tuoi dati.</p>
+          </div>
+          <div class="cards">
+            <div class="card">
+              <span class="badge-icon"><svg class="i" aria-hidden="true"><use href="#i-server-off" /></svg></span>
+              <h3>Nessun account, nessun tracciamento</h3>
+              <p>Non serve registrarsi. L’estensione non invia nulla allo sviluppatore e non usa statistiche di utilizzo.</p>
+            </div>
+            <div class="card">
+              <span class="badge-icon"><svg class="i" aria-hidden="true"><use href="#i-hard-drive" /></svg></span>
+              <h3>Tutto in locale</h3>
+              <p>Struttura dei corsi, sottotitoli, conversazioni e preferenze restano nello spazio dell’estensione nel tuo Chrome.</p>
+            </div>
+            <div class="card">
+              <span class="badge-icon"><svg class="i" aria-hidden="true"><use href="#i-key-round" /></svg></span>
+              <h3>Il cloud, solo se lo scegli</h3>
+              <p>Con Gemini Nano le risposte nascono sul tuo computer. Se colleghi la tua chiave, domanda e materiale della lezione vanno solo al fornitore scelto.</p>
+            </div>
+            <div class="card">
+              <span class="badge-icon"><svg class="i" aria-hidden="true"><use href="#i-trash-2" /></svg></span>
+              <h3>Cancelli tutto quando vuoi</h3>
+              <p>Da Opzioni elimini i dati dei corsi e la chiave; disinstallando UniBoost, Chrome cancella il resto.</p>
+            </div>
+          </div>
+          <p class="more">
+            <a href="privacy.html">Leggi l’informativa sulla privacy <svg class="i" aria-hidden="true"><use href="#i-arrow-right" /></svg></a>
+          </p>
+        </div>
+      </section>
+
+      <!-- ─── Uso responsabile ─────────────────────────────────────────────── -->
+      <section class="section" id="uso-responsabile" aria-labelledby="responsabile-titolo">
+        <div class="container duo">
+          <div>
+            <div class="section-head" style="margin-bottom: 0">
+              <p class="kicker">Uso responsabile</p>
+              <h2 id="responsabile-titolo">Un aiuto allo studio, non una scorciatoia</h2>
+              <p>Al primo avvio UniBoost ti chiede di leggere e accettare queste avvertenze.</p>
+            </div>
+            <ul class="checks">
+              <li>
+                <svg class="i" aria-hidden="true"><use href="#i-handshake" /></svg>
+                <span><strong>Uno strumento di supporto agli studenti.</strong> Ti aiuta a organizzarti, ma non sostituisce l’impegno personale e la partecipazione attiva richiesti dal corso.</span>
+              </li>
+              <li>
+                <svg class="i" aria-hidden="true"><use href="#i-user-check" /></svg>
+                <span><strong>Sei tu il responsabile dell’uso della piattaforma,</strong> nel rispetto del contratto con lo studente e dei regolamenti d’Ateneo.</span>
+              </li>
+              <li>
+                <svg class="i" aria-hidden="true"><use href="#i-ban" /></svg>
+                <span><strong>Il materiale dei corsi è solo per te.</strong> Divulgare dispense, registrazioni o altro materiale delle lezioni senza autorizzazione viola i regolamenti d’Ateneo e può portare a sanzioni disciplinari.</span>
+              </li>
+              <li>
+                <svg class="i" aria-hidden="true"><use href="#i-landmark" /></svg>
+                <span><strong>Strumento indipendente.</strong> UniBoost non è affiliato al Gruppo Multiversity né ai suoi atenei.</span>
+              </li>
+            </ul>
+          </div>
+          <div class="feature-art">
+            <figure class="frame" style="margin: 0">
+              <div class="frame-bar" aria-hidden="true"><img src="img/logo-256.png" alt="" /><span>UniBoost</span><svg class="i"><use href="#i-x" /></svg></div>
+              <picture>
+                <source srcset="img/panel-guide-dark.webp" media="(prefers-color-scheme: dark)" />
+                <img src="img/panel-guide.webp" width="400" height="760" loading="lazy" decoding="async" alt="Il primo passo della guida: le avvertenze da leggere e accettare prima di usare UniBoost." />
+              </picture>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── Domande frequenti ────────────────────────────────────────────── -->
+      <section class="section section-alt" id="domande" aria-labelledby="domande-titolo">
+        <div class="container">
+          <div class="section-head">
+            <p class="kicker">Domande frequenti</p>
+            <h2 id="domande-titolo">Prima di installarlo</h2>
+          </div>
+          <div class="faq">
+            <details>
+              <summary>Quanto costa?<svg class="i" aria-hidden="true"><use href="#i-chevron-down" /></svg></summary>
+              <div class="answer">
+                <p>Niente: tutte le funzioni sono gratuite e non ci sono abbonamenti. L’unico costo possibile è quello di un modello cloud, se scegli di collegare la tua chiave API: lo addebita direttamente il fornitore (Google, OpenAI o Anthropic).</p>
+              </div>
+            </details>
+            <details>
+              <summary>Su quali piattaforme funziona?<svg class="i" aria-hidden="true"><use href="#i-chevron-down" /></svg></summary>
+              <div class="answer">
+                <p>Per ora sui corsi di Universitas Mercatorum, sul portale del Gruppo Multiversity. Studi in un altro ateneo del gruppo? Il pannello te lo segnala: <a href="https://www.davidemariano.it/" rel="noopener">contattami</a> se vuoi sostenerne lo sviluppo per la tua piattaforma.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Che cosa mi serve?<svg class="i" aria-hidden="true"><use href="#i-chevron-down" /></svg></summary>
+              <div class="answer">
+                <p>Google Chrome su computer (Windows, macOS, Linux o ChromeOS) e il tuo accesso al portale dell’ateneo. Per usare Ambra con Gemini Nano, sul computer servono anche:</p>
+                <ul>
+                  <li>Chrome 138 o successivo, su Windows 10/11, macOS 13 o successivo, Linux o Chromebook Plus;</li>
+                  <li>almeno 22 GB liberi sul disco;</li>
+                  <li>una scheda video con più di 4 GB di memoria, oppure 16 GB di RAM e 4 core;</li>
+                  <li>una connessione senza limiti di traffico per il primo download del modello.</li>
+                </ul>
+                <p>Se il tuo computer non li soddisfa, puoi collegare la chiave di un modello cloud.</p>
+              </div>
+            </details>
+            <details>
+              <summary>UniBoost risponde ai test al posto mio?<svg class="i" aria-hidden="true"><use href="#i-chevron-down" /></svg></summary>
+              <div class="answer">
+                <p>No. La riproduzione automatica salta i test di fine lezione, e nella scheda Test Ambra prepara un ripasso della lezione senza mai indicare l’opzione corretta. Il test lo sostieni tu.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Si possono scaricare i video delle lezioni?<svg class="i" aria-hidden="true"><use href="#i-chevron-down" /></svg></summary>
+              <div class="answer">
+                <p>No. Dal corso UniBoost salva solo le dispense PDF, che il portale stesso mette a disposizione. Le videolezioni si guardano sul portale, l’unico posto in cui si registra la frequenza: la scheda Home le avvia lì, nell’ordine del corso.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Dove finiscono i miei dati?<svg class="i" aria-hidden="true"><use href="#i-chevron-down" /></svg></summary>
+              <div class="answer">
+                <p>Nello spazio dell’estensione dentro il tuo Chrome: UniBoost non ha server e non invia nulla allo sviluppatore. Esce dal tuo computer solo ciò che serve a parlare con il portale dell’ateneo e, se lo scegli, con il fornitore del modello cloud. Tutti i dettagli sono nell’<a href="privacy.html">informativa sulla privacy</a>.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Come elimino i dati o disinstallo UniBoost?<svg class="i" aria-hidden="true"><use href="#i-chevron-down" /></svg></summary>
+              <div class="answer">
+                <p>In Opzioni puoi eliminare i dati dei corsi e rimuovere la chiave API. Per disinstallare, clicca con il tasto destro sull’icona di UniBoost e scegli «Rimuovi da Chrome»: Chrome cancella anche tutto ciò che l’estensione aveva salvato.</p>
+              </div>
+            </details>
+            <details>
+              <summary>È un’app ufficiale dell’ateneo?<svg class="i" aria-hidden="true"><use href="#i-chevron-down" /></svg></summary>
+              <div class="answer">
+                <p>No. UniBoost è uno strumento indipendente, creato da uno studente laureato all’Universitas Mercatorum: non è affiliato al Gruppo Multiversity né ai suoi atenei.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── Installazione ────────────────────────────────────────────────── -->
+      <section class="section" id="installa" aria-labelledby="installa-titolo">
+        <div class="container install">
+          <img src="img/logo-256.png" alt="" width="88" height="88" />
+          <h2 id="installa-titolo">Prova UniBoost sul tuo prossimo corso</h2>
+          <p>Gratis, senza account. Lo installi in un clic e lo rimuovi quando vuoi.</p>
+          <a class="btn btn-primary" href="#installa" data-store-link>
+            <svg class="i" aria-hidden="true"><use href="#i-download" /></svg>
+            Aggiungi a Chrome
+          </a>
+          <p class="store-pending">UniBoost è in arrivo sul Chrome Web Store: il pulsante sarà attivo appena la scheda è pubblicata.</p>
+        </div>
+      </section>
+
+      <!-- ─── Autore ───────────────────────────────────────────────────────── -->
+      <section class="section section-alt" aria-labelledby="autore-titolo">
+        <div class="container">
+          <div class="section-head">
+            <p class="kicker">Chi c’è dietro</p>
+            <h2 id="autore-titolo">Nato per studiare senza perdere tempo</h2>
+          </div>
+          <div class="author">
+            <span class="avatar" aria-hidden="true">DM</span>
+            <div>
+              <h3>Davide Mariano</h3>
+              <p class="role">AI Engineer · Full-stack Software Engineer · Laureato all’Universitas Mercatorum</p>
+              <p class="story">
+                Lavoro, sono marito e padre e passo due ore al giorno in auto. Dopo 13 anni nell’IT conoscevo già buona
+                parte delle materie: mi serviva studiarle senza perdere tempo, e così è nato UniBoost.
+              </p>
+              <a class="btn btn-sm" href="https://www.davidemariano.it/" rel="noopener">
+                <svg class="i" aria-hidden="true"><use href="#i-globe" /></svg>
+                davidemariano.it
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <nav aria-label="Collegamenti">
+          <a href="privacy.html">Informativa sulla privacy</a>
+          <a href="#uso-responsabile">Uso responsabile</a>
+          <a href="https://www.davidemariano.it/" rel="noopener">Contatti</a>
+        </nav>
+        <p>
+          UniBoost è uno strumento indipendente: non è affiliato al Gruppo Multiversity né ai suoi atenei. Universitas
+          Mercatorum e Gruppo Multiversity sono marchi dei rispettivi titolari. Chrome è un marchio di Google LLC.
+        </p>
+        <p>© 2026 Davide Mariano</p>
+      </div>
+    </footer>
+
+    <script>
+      // Indirizzo della scheda sul Chrome Web Store. Lo trovi nella dashboard dopo il primo caricamento
+      // del pacchetto (https://chromewebstore.google.com/detail/<id>): finché è vuoto, i pulsanti
+      // «Aggiungi a Chrome» portano alla sezione Installa e mostrano l'avviso «in arrivo».
+      const STORE_URL = '';
+
+      if (STORE_URL) {
+        document.documentElement.classList.add('store-live');
+        for (const link of document.querySelectorAll('[data-store-link]')) {
+          link.href = STORE_URL;
+          link.rel = 'noopener';
+        }
+      }
+
+      const header = document.querySelector('.site-header');
+      const onScroll = () => header.classList.toggle('scrolled', window.scrollY > 8);
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+    </script>
+  </body>
+</html>

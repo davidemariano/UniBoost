@@ -38,6 +38,7 @@ export type PanelCommand =
   | { type: 'APPLY_SETTINGS'; settings: Settings }
   | { type: 'SET_FILTER'; filter: PlaybackFilter }
   | { type: 'DOWNLOAD_SLIDES' }
+  /** Solo build personale: lo inviano le funzioni da console (src/panel/console-tools.ts). */
   | { type: 'HARVEST_MEDIA'; media: 'video' | 'subs' }
   | { type: 'CANCEL_TASK' }
   | { type: 'GET_AI_CONTEXT' }

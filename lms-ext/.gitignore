@@ -25,3 +25,9 @@ dist-ssr
 
 # Output della sola anteprima di sviluppo
 dev-dist
+
+# Build per il Chrome Web Store (npm run package)
+dist-store
+
+# Pacchetti per il Chrome Web Store (npm run package)
+release

@@ -2,9 +2,8 @@
   "manifest_version": 3,
   "name": "UniBoost – Assistente allo studio universitario",
   "version": "2.0.0",
-  "description": "Un supporto per lo studio che integra strumenti già disponibili per gli studenti ma in modo più ottimizzato.",
+  "description": "Pannello di studio per i corsi di Universitas Mercatorum: videolezioni in ordine, lezioni live nel calendario e una tutor IA.",
   "permissions": [
-    "activeTab",
     "tabs",
     "storage",
     "downloads",

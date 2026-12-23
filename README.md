@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="lms-ext/site/img/logo-256.png" alt="Logo di UniBoost" width="96" height="96" />
+  <img src="site/img/logo-256.png" alt="Logo di UniBoost" width="96" height="96" />
 </p>
 
 <h1 align="center">UniBoost</h1>
@@ -18,8 +18,8 @@
 
 <p align="center">
   <picture>
-    <source srcset="lms-ext/site/img/panel-tutor-dark.webp" media="(prefers-color-scheme: dark)" />
-    <img src="lms-ext/site/img/panel-tutor.webp" width="320" alt="Il pannello di UniBoost: Ambra risponde a una domanda sull'articolo 2082 del codice civile, usando trascrizione e dispensa della lezione." />
+    <source srcset="site/img/panel-tutor-dark.webp" media="(prefers-color-scheme: dark)" />
+    <img src="site/img/panel-tutor.webp" width="320" alt="Il pannello di UniBoost: Ambra risponde a una domanda sull'articolo 2082 del codice civile, usando trascrizione e dispensa della lezione." />
   </picture>
 </p>
 
@@ -71,16 +71,16 @@ Sette schede, una per ogni momento dello studio. Tutte gratuite, senza lucchetti
     </td>
     <td width="50%" align="center">
       <picture>
-        <source srcset="lms-ext/site/img/panel-home-dark.webp" media="(prefers-color-scheme: dark)" />
-        <img src="lms-ext/site/img/panel-home.webp" width="260" alt="Scheda Home: scansione del corso, scelta delle pillole da riprodurre, pulsante «Avvia studio» e statistiche." />
+        <source srcset="site/img/panel-home-dark.webp" media="(prefers-color-scheme: dark)" />
+        <img src="site/img/panel-home.webp" width="260" alt="Scheda Home: scansione del corso, scelta delle pillole da riprodurre, pulsante «Avvia studio» e statistiche." />
       </picture>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <picture>
-        <source srcset="lms-ext/site/img/panel-lessons-dark.webp" media="(prefers-color-scheme: dark)" />
-        <img src="lms-ext/site/img/panel-lessons.webp" width="260" alt="Scheda Lezioni: ricerca, filtri e pillole della prima sezione con percentuale di completamento e durata." />
+        <source srcset="site/img/panel-lessons-dark.webp" media="(prefers-color-scheme: dark)" />
+        <img src="site/img/panel-lessons.webp" width="260" alt="Scheda Lezioni: ricerca, filtri e pillole della prima sezione con percentuale di completamento e durata." />
       </picture>
     </td>
     <td width="50%" valign="top">
@@ -106,16 +106,16 @@ Sette schede, una per ogni momento dello studio. Tutte gratuite, senza lucchetti
     </td>
     <td width="50%" align="center">
       <picture>
-        <source srcset="lms-ext/site/img/panel-agenda-dark.webp" media="(prefers-color-scheme: dark)" />
-        <img src="lms-ext/site/img/panel-agenda.webp" width="260" alt="Scheda Agenda: lezioni live selezionate e pulsante per scaricare il file .ics con i promemoria." />
+        <source srcset="site/img/panel-agenda-dark.webp" media="(prefers-color-scheme: dark)" />
+        <img src="site/img/panel-agenda.webp" width="260" alt="Scheda Agenda: lezioni live selezionate e pulsante per scaricare il file .ics con i promemoria." />
       </picture>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <picture>
-        <source srcset="lms-ext/site/img/panel-test-dark.webp" media="(prefers-color-scheme: dark)" />
-        <img src="lms-ext/site/img/panel-test.webp" width="260" alt="Scheda Test: le lezioni del corso, ognuna con il pulsante «Preparami al test»." />
+        <source srcset="site/img/panel-test-dark.webp" media="(prefers-color-scheme: dark)" />
+        <img src="site/img/panel-test.webp" width="260" alt="Scheda Test: le lezioni del corso, ognuna con il pulsante «Preparami al test»." />
       </picture>
     </td>
     <td width="50%" valign="top">
@@ -141,16 +141,16 @@ Sette schede, una per ogni momento dello studio. Tutte gratuite, senza lucchetti
     </td>
     <td width="50%" align="center">
       <picture>
-        <source srcset="lms-ext/site/img/panel-tutor-dark.webp" media="(prefers-color-scheme: dark)" />
-        <img src="lms-ext/site/img/panel-tutor.webp" width="260" alt="Scheda Ambra: una domanda sull'articolo 2082 del codice civile e la risposta della tutor, scritta con Gemini Nano." />
+        <source srcset="site/img/panel-tutor-dark.webp" media="(prefers-color-scheme: dark)" />
+        <img src="site/img/panel-tutor.webp" width="260" alt="Scheda Ambra: una domanda sull'articolo 2082 del codice civile e la risposta della tutor, scritta con Gemini Nano." />
       </picture>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <picture>
-        <source srcset="lms-ext/site/img/panel-downloads-dark.webp" media="(prefers-color-scheme: dark)" />
-        <img src="lms-ext/site/img/panel-downloads.webp" width="260" alt="Scheda Download: avviso sull'uso personale del materiale e pulsante per scaricare le dispense PDF del corso." />
+        <source srcset="site/img/panel-downloads-dark.webp" media="(prefers-color-scheme: dark)" />
+        <img src="site/img/panel-downloads.webp" width="260" alt="Scheda Download: avviso sull'uso personale del materiale e pulsante per scaricare le dispense PDF del corso." />
       </picture>
     </td>
     <td width="50%" valign="top">
@@ -173,8 +173,8 @@ Sette schede, una per ogni momento dello studio. Tutte gratuite, senza lucchetti
       </ul>
     </td>
     <td width="50%" align="center">
-      <img src="lms-ext/site/img/panel-settings.webp" width="200" alt="Scheda Opzioni in tema chiaro: modello di Ambra e modello cloud facoltativo." />
-      <img src="lms-ext/site/img/panel-home-dark.webp" width="200" alt="La scheda Home in tema scuro." />
+      <img src="site/img/panel-settings.webp" width="200" alt="Scheda Opzioni in tema chiaro: modello di Ambra e modello cloud facoltativo." />
+      <img src="site/img/panel-home-dark.webp" width="200" alt="La scheda Home in tema scuro." />
     </td>
   </tr>
 </table>
@@ -190,7 +190,7 @@ UniBoost non ha server propri: non raccoglie, non vende e non condivide i tuoi d
 
 Nel codice non è inclusa nessuna chiave API: il modello cloud usa quella che lo studente
 inserisce in Opzioni, salvata in `chrome.storage.local` e mai sincronizzata.
-L'informativa completa è in [`lms-ext/site/privacy.html`](lms-ext/site/privacy.html).
+L'informativa completa è in [`site/privacy.html`](site/privacy.html).
 
 ## Uso responsabile
 
@@ -207,8 +207,8 @@ L'informativa completa è in [`lms-ext/site/privacy.html`](lms-ext/site/privacy.
     </td>
     <td width="40%" align="center">
       <picture>
-        <source srcset="lms-ext/site/img/panel-guide-dark.webp" media="(prefers-color-scheme: dark)" />
-        <img src="lms-ext/site/img/panel-guide.webp" width="240" alt="Il primo passo della guida: le avvertenze da leggere e accettare prima di usare UniBoost." />
+        <source srcset="site/img/panel-guide-dark.webp" media="(prefers-color-scheme: dark)" />
+        <img src="site/img/panel-guide.webp" width="240" alt="Il primo passo della guida: le avvertenze da leggere e accettare prima di usare UniBoost." />
       </picture>
     </td>
   </tr>
@@ -228,10 +228,10 @@ Se il computer non soddisfa questi requisiti, si può collegare la chiave di un 
 
 ## Sviluppo
 
-L'estensione vive in [`lms-ext/`](lms-ext/): Manifest V3, React 19, TypeScript, Tailwind CSS 4 e Vite.
+L'estensione vive in [`extension/`](extension/): Manifest V3, React 19, TypeScript, Tailwind CSS 4 e Vite.
 
 ```bash
-cd lms-ext
+cd extension
 npm install
 npm run dev           # anteprima della UI a 400px, con dati finti (nessuna API Chrome)
 npm run build         # build personale in dist/
@@ -241,7 +241,7 @@ npm run lint
 ```
 
 Per provarla in Chrome: `chrome://extensions` → *Modalità sviluppatore* →
-*Carica estensione non pacchettizzata* → cartella `lms-ext/dist/`. Il clic sull'icona apre
+*Carica estensione non pacchettizzata* → cartella `extension/dist/`. Il clic sull'icona apre
 il pannello laterale; se la pagina del portale era già aperta prima dell'installazione,
 il pannello chiede di ricaricarla.
 
@@ -268,16 +268,20 @@ il pannello chiede di ricaricarla.
 | `src/shared/` | Tipi, protocollo dei messaggi, prompt, generatore `.ics`. |
 
 La documentazione tecnica completa (agenda e API delle lezioni live, tutor Ambra, test di
-fine lezione, palette, pubblicazione sullo store) è in [`lms-ext/README.md`](lms-ext/README.md).
+fine lezione, palette, pubblicazione sullo store) è in [`extension/README.md`](extension/README.md).
 
 ## Struttura del repository
 
-| Percorso | Contenuto |
-|---|---|
-| [`lms-ext/`](lms-ext/) | L'estensione UniBoost (codice sorgente attuale). |
-| [`lms-ext/site/`](lms-ext/site/) | Pagina di presentazione e informativa sulla privacy, statiche. |
-| [`lms-ext/store/`](lms-ext/store/) | Testi, screenshot e immagini promozionali per il Chrome Web Store. |
-| `manual_script*.js`, `lms.ts`, `frame.js`, `script.ts` | Prototipi iniziali da console, precedenti all'estensione. |
+Il repository separa ciò che finisce nel pacchetto per il Chrome Web Store da tutto il resto.
+
+| Percorso | Contenuto | Nel pacchetto dello store? |
+|---|---|---|
+| [`extension/`](extension/) | Il progetto dell'estensione: `manifest.json`, `src/`, `icons/`, configurazione di build e script. `npm run package` lo compila in `extension/release/uniboost-<versione>.zip`. | **Sì**, compilato |
+| [`store/`](store/) | Scheda del Chrome Web Store: testi da incollare (`listing.md`), procedura di pubblicazione (`README.md`), icona, screenshot, tile promozionali e i modelli HTML che li generano. | No: si carica a mano nella dashboard |
+| [`site/`](site/) | Pagina di presentazione e informativa sulla privacy, statiche: vanno pubblicate online. | No |
+| [`brand/`](brand/) | Logo sorgente (1024 px), usato dai modelli in `store/templates/`. | No |
+| [`legacy/`](legacy/) | Prototipi iniziali da console (`manual_script*.js`, `lms.ts`, `frame.js`, `script.ts`, `index.html`), precedenti all'estensione. Solo archivio. | No |
+| `local/` | Solo sul tuo computer, ignorata da git: downloader personali e vecchi pacchetti. | No |
 
 ## Domande frequenti
 
@@ -317,7 +321,7 @@ scegli, con il fornitore del modello cloud.
 
 Per ora no: gli host supportati sono solo quelli di Universitas Mercatorum. Se il pannello si apre
 sulla piattaforma di un altro ateneo del gruppo, lo segnala. Per aggiungere una piattaforma vedi
-la sezione «Piattaforme del gruppo» in [`lms-ext/README.md`](lms-ext/README.md).
+la sezione «Piattaforme del gruppo» in [`extension/README.md`](extension/README.md).
 </details>
 
 <details>

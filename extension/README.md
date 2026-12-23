@@ -425,15 +425,18 @@ npm run package        # build per lo store (dist-store/) + release/uniboost-<ve
 npm run store:assets   # rifà catture del pannello, screenshot e immagini promozionali
 ```
 
+Questa cartella contiene solo ciò che serve a costruire l'estensione: scheda
+dello store, sito e logo sorgente stanno nella radice del repository.
+
 Lo zip si fa sempre con `npm run package`, mai da `dist/`, la build personale
 con le funzioni da console. Per provare la versione dello store, carica
 `dist-store/` come estensione non pacchettizzata, dopo aver disattivato quella
 personale: due copie attive si contenderebbero la pagina del portale.
 
-- **`store/`**: testi per la dashboard (`listing.md`), icona, screenshot
-  1280×800, tile promozionali e la procedura passo passo (`store/README.md`),
+- **`../store/`** (radice del repository): testi per la dashboard (`listing.md`), icona, screenshot
+  1280×800, tile promozionali e la procedura passo passo (`../store/README.md`),
   compresi i rischi di revisione.
-- **`site/`**: pagina di presentazione (`index.html`) e informativa sulla
+- **`../site/`** (radice del repository): pagina di presentazione (`index.html`) e informativa sulla
   privacy (`privacy.html`), statiche e senza risorse esterne, da pubblicare
   online prima dell'invio. Dopo il primo caricamento del pacchetto va impostato
   `STORE_URL` in fondo a `index.html`. Le icone sono di Lucide, inserite nella
@@ -442,8 +445,8 @@ personale: due copie attive si contenderebbero la pagina del portale.
   Gemini Nano «pronto», nasconde la Prompt API (Chrome la espone anche alle
   pagine: Ambra chiederebbe il modello vero e Chrome lo scaricherebbe), fotografa
   ogni scheda in tema chiaro e scuro con Chrome headless e compone le immagini
-  dai modelli in `store/templates/`.
+  dai modelli in `../store/templates/` (logo da `../brand/`).
 
 Se cambiano i dati trattati o i permessi, vanno aggiornati insieme
-`site/privacy.html`, le pratiche sulla privacy nella dashboard e, dal 2026, un
+`../site/privacy.html`, le pratiche sulla privacy nella dashboard e, dal 2026, un
 avviso nell'estensione prima che il cambiamento abbia effetto.

@@ -436,7 +436,7 @@ personale: due copie attive si contenderebbero la pagina del portale.
 - **`../store/`** (radice del repository): testi per la dashboard (`listing.md`), icona, screenshot
   1280×800, tile promozionali e la procedura passo passo (`../store/README.md`),
   compresi i rischi di revisione.
-- **`../site/`** (radice del repository): pagina di presentazione (`index.html`) e informativa sulla
+- **`../uniboost/`** (radice del repository): pagina di presentazione (`index.html`) e informativa sulla
   privacy (`privacy.html`), statiche e senza risorse esterne, da pubblicare
   online prima dell'invio. Dopo il primo caricamento del pacchetto va impostato
   `STORE_URL` in fondo a `index.html`. Le icone sono di Lucide, inserite nella
@@ -448,5 +448,5 @@ personale: due copie attive si contenderebbero la pagina del portale.
   dai modelli in `../store/templates/` (logo da `../brand/`).
 
 Se cambiano i dati trattati o i permessi, vanno aggiornati insieme
-`../site/privacy.html`, le pratiche sulla privacy nella dashboard e, dal 2026, un
+`../uniboost/privacy.html`, le pratiche sulla privacy nella dashboard e, dal 2026, un
 avviso nell'estensione prima che il cambiamento abbia effetto.

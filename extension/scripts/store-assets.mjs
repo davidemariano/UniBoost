@@ -7,9 +7,9 @@
 //   npm run store:assets            (CHROME_PATH=… per un Chrome non standard)
 //
 // Genera:
-//   site/img/panel-*.webp      catture del pannello (400×760 a 2×, tema chiaro e scuro)
-//   site/img/og-1200x630.png   anteprima per i social della pagina
-//   site/img/logo-256.png      logo del sito e favicon
+//   uniboost/img/panel-*.webp      catture del pannello (400×760 a 2×, tema chiaro e scuro)
+//   uniboost/img/og-1200x630.png   anteprima per i social della pagina
+//   uniboost/img/logo-256.png      logo del sito e favicon
 //   store/screenshots/*.png    screenshot dello store, 1280×800, PNG 24 bit
 //   store/promo/*.png          tile piccolo 440×280 e marquee 1400×560
 //   store/icon-128.png         icona dello store: 96 px + 16 px trasparenti
@@ -21,9 +21,9 @@ import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-// site/ e store/ stanno nella radice del repository, accanto a extension/.
+// uniboost/ (sito) e store/ stanno nella radice del repository, accanto a extension/.
 const REPO = join(ROOT, '..');
-const SITE_IMG = join(REPO, 'site', 'img');
+const SITE_IMG = join(REPO, 'uniboost', 'img');
 const STORE = join(REPO, 'store');
 const TEMPLATES = join(STORE, 'templates');
 

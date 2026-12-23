@@ -12,7 +12,7 @@ per la prima pubblicazione e per gli aggiornamenti.
 | `promo/marquee-1400x560.png` | Marquee, usato solo se Google mette UniBoost in vetrina |
 | `templates/` | Modelli HTML delle immagini |
 | `../brand/` | Logo sorgente usato dai modelli |
-| `../site/` | Pagina di presentazione e informativa sulla privacy, da pubblicare online |
+| `../uniboost/` | Pagina di presentazione e informativa sulla privacy, da pubblicare online |
 
 Le immagini si rigenerano con `npm run store:assets`, da lanciare in `../extension/` (vedi «Aggiornamenti»).
 
@@ -46,12 +46,11 @@ Le immagini si rigenerano con `npm run store:assets`, da lanciare in `../extensi
    Digital Services Act. Per un'estensione gratuita senza attività commerciale di
    norma si dichiara «non trader»; da trader, indirizzo, telefono ed email
    diventano pubblici sulla scheda.
-2. **Pubblica il sito.** Carica il contenuto di `../site/` dove preferisci: sotto
-   davidemariano.it (es. `/uniboost/`), GitHub Pages o Netlify. Sono file
-   statici con percorsi relativi, senza build. L'informativa
-   (`privacy.html`) deve essere raggiungibile prima dell'invio. In
-   `../site/index.html` sostituisci `og:image` con l'indirizzo assoluto
-   dell'immagine.
+2. **Pubblica il sito.** Il contenuto di `../uniboost/` va caricato su
+   `https://davidemariano.it/projects/uniboost/` (file statici con percorsi
+   relativi, senza build). L'informativa (`privacy.html`) deve essere
+   raggiungibile prima dell'invio. `og:url` e `og:image` in
+   `../uniboost/index.html` puntano già a quell'indirizzo.
 3. **Crea la versione.** Dal flusso git-flow: `git flow release start 2.0.1`,
    aggiorna `version` in `manifest.json`, poi `npm run package` dentro `extension/`. Il pacchetto è
    `extension/release/uniboost-<versione>.zip`, compresso dalla build per lo store
@@ -59,7 +58,7 @@ Le immagini si rigenerano con `npm run store:assets`, da lanciare in `../extensi
 4. **Carica il pacchetto.** Dashboard → «Nuovo elemento» → carica lo zip. Da
    qui l'estensione ha il suo ID, quindi l'indirizzo della scheda:
    `https://chromewebstore.google.com/detail/<id>`.
-5. **Collega il sito.** In fondo a `../site/index.html` imposta `STORE_URL` con
+5. **Collega il sito.** In fondo a `../uniboost/index.html` imposta `STORE_URL` con
    quell'indirizzo e ripubblica il sito: i pulsanti «Aggiungi a Chrome» puntano
    allo store e l'avviso «in arrivo» sparisce.
 6. **Compila la dashboard** con i testi di `listing.md`: scheda dello store,
@@ -87,7 +86,7 @@ Le immagini si rigenerano con `npm run store:assets`, da lanciare in `../extensi
   `scripts/store-assets.mjs`, i testi delle immagini in `SCREENSHOTS`. Lo script
   avvia da solo l'anteprima e un Chrome headless (`CHROME_PATH=…` se Chrome non
   è nel percorso standard).
-- **Nuovi permessi o nuovi dati trattati:** aggiorna `../site/privacy.html` e le
+- **Nuovi permessi o nuovi dati trattati:** aggiorna `../uniboost/privacy.html` e le
   pratiche sulla privacy nella dashboard. Dal 2026 il cambiamento va segnalato
   anche nell'estensione prima che abbia effetto
   ([aggiornamento delle norme](https://developer.chrome.com/blog/cws-policy-updates-2026)).

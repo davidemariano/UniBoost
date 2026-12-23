@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="site/img/logo-256.png" alt="Logo di UniBoost" width="96" height="96" />
+  <img src="uniboost/img/logo-256.png" alt="Logo di UniBoost" width="96" height="96" />
 </p>
 
 <h1 align="center">UniBoost</h1>
@@ -18,8 +18,8 @@
 
 <p align="center">
   <picture>
-    <source srcset="site/img/panel-tutor-dark.webp" media="(prefers-color-scheme: dark)" />
-    <img src="site/img/panel-tutor.webp" width="320" alt="Il pannello di UniBoost: Ambra risponde a una domanda sull'articolo 2082 del codice civile, usando trascrizione e dispensa della lezione." />
+    <source srcset="uniboost/img/panel-tutor-dark.webp" media="(prefers-color-scheme: dark)" />
+    <img src="uniboost/img/panel-tutor.webp" width="320" alt="Il pannello di UniBoost: Ambra risponde a una domanda sull'articolo 2082 del codice civile, usando trascrizione e dispensa della lezione." />
   </picture>
 </p>
 
@@ -71,16 +71,16 @@ Sette schede, una per ogni momento dello studio. Tutte gratuite, senza lucchetti
     </td>
     <td width="50%" align="center">
       <picture>
-        <source srcset="site/img/panel-home-dark.webp" media="(prefers-color-scheme: dark)" />
-        <img src="site/img/panel-home.webp" width="260" alt="Scheda Home: scansione del corso, scelta delle pillole da riprodurre, pulsante «Avvia studio» e statistiche." />
+        <source srcset="uniboost/img/panel-home-dark.webp" media="(prefers-color-scheme: dark)" />
+        <img src="uniboost/img/panel-home.webp" width="260" alt="Scheda Home: scansione del corso, scelta delle pillole da riprodurre, pulsante «Avvia studio» e statistiche." />
       </picture>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <picture>
-        <source srcset="site/img/panel-lessons-dark.webp" media="(prefers-color-scheme: dark)" />
-        <img src="site/img/panel-lessons.webp" width="260" alt="Scheda Lezioni: ricerca, filtri e pillole della prima sezione con percentuale di completamento e durata." />
+        <source srcset="uniboost/img/panel-lessons-dark.webp" media="(prefers-color-scheme: dark)" />
+        <img src="uniboost/img/panel-lessons.webp" width="260" alt="Scheda Lezioni: ricerca, filtri e pillole della prima sezione con percentuale di completamento e durata." />
       </picture>
     </td>
     <td width="50%" valign="top">
@@ -106,16 +106,16 @@ Sette schede, una per ogni momento dello studio. Tutte gratuite, senza lucchetti
     </td>
     <td width="50%" align="center">
       <picture>
-        <source srcset="site/img/panel-agenda-dark.webp" media="(prefers-color-scheme: dark)" />
-        <img src="site/img/panel-agenda.webp" width="260" alt="Scheda Agenda: lezioni live selezionate e pulsante per scaricare il file .ics con i promemoria." />
+        <source srcset="uniboost/img/panel-agenda-dark.webp" media="(prefers-color-scheme: dark)" />
+        <img src="uniboost/img/panel-agenda.webp" width="260" alt="Scheda Agenda: lezioni live selezionate e pulsante per scaricare il file .ics con i promemoria." />
       </picture>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <picture>
-        <source srcset="site/img/panel-test-dark.webp" media="(prefers-color-scheme: dark)" />
-        <img src="site/img/panel-test.webp" width="260" alt="Scheda Test: le lezioni del corso, ognuna con il pulsante «Preparami al test»." />
+        <source srcset="uniboost/img/panel-test-dark.webp" media="(prefers-color-scheme: dark)" />
+        <img src="uniboost/img/panel-test.webp" width="260" alt="Scheda Test: le lezioni del corso, ognuna con il pulsante «Preparami al test»." />
       </picture>
     </td>
     <td width="50%" valign="top">
@@ -141,16 +141,16 @@ Sette schede, una per ogni momento dello studio. Tutte gratuite, senza lucchetti
     </td>
     <td width="50%" align="center">
       <picture>
-        <source srcset="site/img/panel-tutor-dark.webp" media="(prefers-color-scheme: dark)" />
-        <img src="site/img/panel-tutor.webp" width="260" alt="Scheda Ambra: una domanda sull'articolo 2082 del codice civile e la risposta della tutor, scritta con Gemini Nano." />
+        <source srcset="uniboost/img/panel-tutor-dark.webp" media="(prefers-color-scheme: dark)" />
+        <img src="uniboost/img/panel-tutor.webp" width="260" alt="Scheda Ambra: una domanda sull'articolo 2082 del codice civile e la risposta della tutor, scritta con Gemini Nano." />
       </picture>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <picture>
-        <source srcset="site/img/panel-downloads-dark.webp" media="(prefers-color-scheme: dark)" />
-        <img src="site/img/panel-downloads.webp" width="260" alt="Scheda Download: avviso sull'uso personale del materiale e pulsante per scaricare le dispense PDF del corso." />
+        <source srcset="uniboost/img/panel-downloads-dark.webp" media="(prefers-color-scheme: dark)" />
+        <img src="uniboost/img/panel-downloads.webp" width="260" alt="Scheda Download: avviso sull'uso personale del materiale e pulsante per scaricare le dispense PDF del corso." />
       </picture>
     </td>
     <td width="50%" valign="top">
@@ -173,8 +173,8 @@ Sette schede, una per ogni momento dello studio. Tutte gratuite, senza lucchetti
       </ul>
     </td>
     <td width="50%" align="center">
-      <img src="site/img/panel-settings.webp" width="200" alt="Scheda Opzioni in tema chiaro: modello di Ambra e modello cloud facoltativo." />
-      <img src="site/img/panel-home-dark.webp" width="200" alt="La scheda Home in tema scuro." />
+      <img src="uniboost/img/panel-settings.webp" width="200" alt="Scheda Opzioni in tema chiaro: modello di Ambra e modello cloud facoltativo." />
+      <img src="uniboost/img/panel-home-dark.webp" width="200" alt="La scheda Home in tema scuro." />
     </td>
   </tr>
 </table>
@@ -190,7 +190,7 @@ UniBoost non ha server propri: non raccoglie, non vende e non condivide i tuoi d
 
 Nel codice non è inclusa nessuna chiave API: il modello cloud usa quella che lo studente
 inserisce in Opzioni, salvata in `chrome.storage.local` e mai sincronizzata.
-L'informativa completa è in [`site/privacy.html`](site/privacy.html).
+L'informativa completa è in [`uniboost/privacy.html`](uniboost/privacy.html).
 
 ## Uso responsabile
 
@@ -207,8 +207,8 @@ L'informativa completa è in [`site/privacy.html`](site/privacy.html).
     </td>
     <td width="40%" align="center">
       <picture>
-        <source srcset="site/img/panel-guide-dark.webp" media="(prefers-color-scheme: dark)" />
-        <img src="site/img/panel-guide.webp" width="240" alt="Il primo passo della guida: le avvertenze da leggere e accettare prima di usare UniBoost." />
+        <source srcset="uniboost/img/panel-guide-dark.webp" media="(prefers-color-scheme: dark)" />
+        <img src="uniboost/img/panel-guide.webp" width="240" alt="Il primo passo della guida: le avvertenze da leggere e accettare prima di usare UniBoost." />
       </picture>
     </td>
   </tr>
@@ -278,7 +278,7 @@ Il repository separa ciò che finisce nel pacchetto per il Chrome Web Store da t
 |---|---|---|
 | [`extension/`](extension/) | Il progetto dell'estensione: `manifest.json`, `src/`, `icons/`, configurazione di build e script. `npm run package` lo compila in `extension/release/uniboost-<versione>.zip`. | **Sì**, compilato |
 | [`store/`](store/) | Scheda del Chrome Web Store: testi da incollare (`listing.md`), procedura di pubblicazione (`README.md`), icona, screenshot, tile promozionali e i modelli HTML che li generano. | No: si carica a mano nella dashboard |
-| [`site/`](site/) | Pagina di presentazione e informativa sulla privacy, statiche: vanno pubblicate online. | No |
+| [`uniboost/`](uniboost/) | Pagina di presentazione e informativa sulla privacy, statiche: vanno pubblicate online. | No |
 | [`brand/`](brand/) | Logo sorgente (1024 px), usato dai modelli in `store/templates/`. | No |
 | [`legacy/`](legacy/) | Prototipi iniziali da console (`manual_script*.js`, `lms.ts`, `frame.js`, `script.ts`, `index.html`), precedenti all'estensione. Solo archivio. | No |
 | `local/` | Solo sul tuo computer, ignorata da git: downloader personali e vecchi pacchetti. | No |

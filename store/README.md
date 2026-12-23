@@ -6,6 +6,7 @@ per la prima pubblicazione e per gli aggiornamenti.
 | File | Contenuto |
 |---|---|
 | `listing.md` | Testi da incollare nella dashboard: scheda, privacy, istruzioni di test, distribuzione |
+| `video-demo.md` | Scaletta del video dimostrativo per i revisori |
 | `icon-128.png` | Icona dello store: disegno di 96 px con 16 px trasparenti per lato |
 | `screenshots/*.png` | 5 screenshot 1280×800, PNG a 24 bit senza trasparenza |
 | `promo/small-tile-440x280.png` | Tile promozionale piccolo |
@@ -64,7 +65,7 @@ Le immagini si rigenerano con `npm run store:assets`, da lanciare in `../extensi
 6. **Compila la dashboard** con i testi di `listing.md`: scheda dello store,
    pratiche sulla privacy, istruzioni di test, distribuzione. Sostituisci
    `<SITO>` con l'indirizzo del sito.
-7. **Video dimostrativo (consigliato).** I revisori non possono entrare nel
+7. **Video dimostrativo (consigliato, scaletta in `video-demo.md`).** I revisori non possono entrare nel
    portale. Registra 2–3 minuti di uso reale (scansione, riproduzione, agenda,
    download delle dispense, test, Ambra) con la build per lo store: carica
    `dist-store/` come estensione non pacchettizzata e disattiva quella

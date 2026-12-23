@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="Versione" src="https://img.shields.io/badge/versione-2.0.0-d4a373" />
+  <img alt="Versione" src="https://img.shields.io/badge/versione-2.1.0-d4a373" />
   <img alt="Chrome Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-ccd5ae" />
   <img alt="React 19 + TypeScript" src="https://img.shields.io/badge/React%2019-TypeScript-e9edc9" />
 </p>

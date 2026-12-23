@@ -5,8 +5,7 @@ La scheda pubblica è in italiano; i campi letti solo dai revisori di Google
 (scopo unico, motivazioni dei permessi, istruzioni di test) sono in inglese, la
 lingua in cui lavora il team di revisione.
 
-Sostituisci `<SITO>` con l'indirizzo in cui pubblichi la cartella `site/`
-(es. `https://www.davidemariano.it/uniboost`).
+Il sito (cartella `site/`) è pubblicato su `https://davidemariano.it/projects/site`.
 
 ---
 
@@ -47,14 +46,14 @@ PRIVACY
 • Nessun account e nessun server dello sviluppatore: UniBoost non raccoglie, non vende e non condivide i tuoi dati, e non usa statistiche né tracciamento.
 • Struttura dei corsi, sottotitoli, conversazioni e preferenze restano nel tuo browser. Li elimini da Opzioni o disinstallando l'estensione.
 • Dal tuo computer escono solo le richieste al portale dell'ateneo e, se colleghi una chiave, quelle al fornitore IA che hai scelto.
-Informativa completa: <SITO>/privacy.html
+Informativa completa: https://davidemariano.it/projects/site/privacy.html
 
 USO RESPONSABILE
 UniBoost è uno strumento di supporto allo studio: non sostituisce l'impegno personale né la frequenza, che si registra guardando le pillole sul portale. L'uso della piattaforma resta sotto la tua responsabilità, nel rispetto del contratto con lo studente e dei regolamenti d'Ateneo.
 
 UniBoost è uno strumento indipendente, non affiliato al Gruppo Multiversity né ai suoi atenei. Per ora funziona sui corsi di Universitas Mercatorum.
 
-Presentazione e domande frequenti: <SITO>
+Presentazione e domande frequenti: https://davidemariano.it/projects/site
 ```
 
 **Immagini** (tutte in questa cartella):
@@ -70,8 +69,8 @@ Presentazione e domande frequenti: <SITO>
 **Campi aggiuntivi:**
 
 - Sito ufficiale: lascia vuoto, oppure scegli il dominio dopo averlo verificato in Google Search Console.
-- Homepage: `<SITO>`
-- Assistenza: `<SITO>/#domande`
+- Homepage: `https://davidemariano.it/projects/site`
+- Assistenza: `https://davidemariano.it/projects/site/#domande`
 - Contenuti per adulti: no.
 
 ---
@@ -150,7 +149,7 @@ Spunta tutte e tre le dichiarazioni:
 ### Informativa sulla privacy (Privacy policy)
 
 ```text
-<SITO>/privacy.html
+https://davidemariano.it/projects/site/privacy.html
 ```
 
 ---

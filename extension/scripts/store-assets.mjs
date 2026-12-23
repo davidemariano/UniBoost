@@ -21,8 +21,10 @@ import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const SITE_IMG = join(ROOT, 'site', 'img');
-const STORE = join(ROOT, 'store');
+// site/ e store/ stanno nella radice del repository, accanto a extension/.
+const REPO = join(ROOT, '..');
+const SITE_IMG = join(REPO, 'site', 'img');
+const STORE = join(REPO, 'store');
 const TEMPLATES = join(STORE, 'templates');
 
 const CHROME =
@@ -405,7 +407,7 @@ const main = async () => {
   for (const path of written) {
     const buffer = await readFile(path);
     const { size } = await stat(path);
-    console.log(`  ${relative(ROOT, path).padEnd(42)} ${pngInfo(buffer).padEnd(16)} ${(size / 1024).toFixed(0)} KB`);
+    console.log(`  ${relative(REPO, path).padEnd(42)} ${pngInfo(buffer).padEnd(16)} ${(size / 1024).toFixed(0)} KB`);
   }
 };
 

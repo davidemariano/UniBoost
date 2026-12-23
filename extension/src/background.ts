@@ -7,15 +7,15 @@ import type { AmbraAsk, AmbraStreamEvent, BackgroundRequest, ListModelsResult } 
 import { AMBRA_PORT, LMS_URL, isLmsUrl } from './shared/messages';
 
 const ICONS_ACTIVE = {
-  16: 'public/icons/icon16.png',
-  48: 'public/icons/icon48.png',
-  128: 'public/icons/icon128.png',
+  16: 'icons/icon16.png',
+  48: 'icons/icon48.png',
+  128: 'icons/icon128.png',
 };
 
 const ICONS_IDLE = {
-  16: 'public/icons/icon16_gray.png',
-  48: 'public/icons/icon48_gray.png',
-  128: 'public/icons/icon128_gray.png',
+  16: 'icons/icon16_gray.png',
+  48: 'icons/icon48_gray.png',
+  128: 'icons/icon128_gray.png',
 };
 
 // Un clic sull'icona apre il side panel: è la "home base" dell'estensione.

@@ -1,11 +1,14 @@
 .DS_Store
-# Downloader locali: mai nel repository
-slides_downloader/
-videos_downloader/
 .claude
-*.txt
-*.zip
+
+# Materiale solo locale, mai nel repository: downloader personali e vecchi pacchetti
+local/
+
+# Segreti
 .env
 .env.*
+
+*.txt
+*.zip
 __pycache__/
 *.pyc

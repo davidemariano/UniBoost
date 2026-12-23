@@ -37,7 +37,7 @@ body {
   overflow: hidden;
 }
 
-/* Tessera del logo ritagliata da unireader_logo.png (1024 px): la tessera
+/* Tessera del logo ritagliata da brand/uniboost-logo.png (1024 px): la tessera
    bianca occupa 205–818 px, con angoli di circa 135 px. */
 .logo {
   --size: 64px;
